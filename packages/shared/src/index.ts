@@ -27,3 +27,4 @@ export {
   JOB_BUSCAR_EDITAIS_DO_DIA,
   type BaixarDocumentoJob,
 } from "./jobs.js";
+export { MotivoErroSchema, type MotivoErro } from "./documentos.js";
