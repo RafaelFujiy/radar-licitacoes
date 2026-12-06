@@ -224,6 +224,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@radar/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@radar/db':
         specifier: workspace:*
         version: link:../../packages/db
