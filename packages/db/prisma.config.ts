@@ -12,7 +12,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "tsx --env-file-if-exists=../../.env --conditions=source src/executar-seed.ts",
+    seed: "tsx --env-file-if-exists=../../.env --conditions=@radar/source src/executar-seed.ts",
   },
   datasource: {
     // `prisma generate` não conecta no banco; migrate e studio exigem a variável.

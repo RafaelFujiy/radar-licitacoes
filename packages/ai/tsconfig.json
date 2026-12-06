@@ -2,9 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist",
-    // O AI SDK traz eventsource-parser, cujo export condition "source" aponta para .ts; sem isto o tsc recusa.
-    "rewriteRelativeImportExtensions": true
+    "outDir": "dist"
   },
   "include": ["src"]
 }

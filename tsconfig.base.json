@@ -16,7 +16,7 @@
     "resolveJsonModule": true,
     "declaration": true,
     "sourceMap": true,
-    "customConditions": ["source"],
+    "customConditions": ["@radar/source"],
     "types": ["node"]
   }
 }
