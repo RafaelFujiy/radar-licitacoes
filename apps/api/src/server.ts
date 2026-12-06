@@ -1,11 +1,24 @@
+import { ConfigError } from "@radar/shared";
 import { buildApp } from "./app.js";
+import { loadApiConfig, type ApiConfig } from "./config.js";
+import { criarVerificacoes } from "./readiness.js";
 
-const PORT = 3001;
+let config: ApiConfig;
+try {
+  config = loadApiConfig();
+} catch (err) {
+  if (err instanceof ConfigError) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  throw err;
+}
 
-const app = buildApp({ logger: true });
+const { checks, fechar } = criarVerificacoes(config);
+const app = buildApp({ logger: { level: config.LOG_LEVEL }, checks, aoFechar: fechar });
 
 try {
-  await app.listen({ port: PORT, host: "127.0.0.1" });
+  await app.listen({ port: config.API_PORT, host: "127.0.0.1" });
 } catch (err) {
   app.log.error(err);
   process.exit(1);
