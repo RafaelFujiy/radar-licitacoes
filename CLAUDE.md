@@ -28,3 +28,4 @@ TypeScript em tudo; monorepo pnpm (`apps/web` Next.js App Router + Tailwind + sh
 - Toda chamada a LLM registra tokens e custo e respeita o teto diário. Testes usam provedor falso; só o eval chama o modelo real.
 - Segredos só em `.env` (fora do git); `.env.example` com valores fictícios.
 - No PR, a seção "O que este PR ensina" explica os conceitos novos com arquivo:linha: o Rafael revisa para aprender.
+- Commits e PRs sem co-autoria do Claude: nada de `Co-Authored-By` nem rodapé "Generated with Claude Code".
