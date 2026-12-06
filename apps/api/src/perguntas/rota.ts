@@ -2,9 +2,15 @@ import { TetoDiarioAtingidoError } from "@radar/ai";
 import { PerguntarEditalResponseSchema, type ErroPerguntaResponse, type PerguntarEditalResponse } from "@radar/shared";
 import type { FastifyInstance } from "fastify";
 import { K_PADRAO } from "../busca/index.js";
-import { limparCitacoes, NAO_ENCONTREI, type RespostaLimpa } from "./citacoes.js";
-import { buscarContexto, gravarPergunta, prepararPergunta, resumoDoErro, type DepsPerguntas } from "./fluxo.js";
-import { carregarPrompt, montarMensagemUsuario, PROMPT_VERSAO } from "./prompt.js";
+import {
+  gerarResposta,
+  gravarPergunta,
+  prepararPergunta,
+  resumoDoErro,
+  type DepsPerguntas,
+  type RespostaGerada,
+} from "./fluxo.js";
+import { carregarPrompt, PROMPT_VERSAO } from "./prompt.js";
 
 export { ocultarSegredos, type DepsPerguntas } from "./fluxo.js";
 
@@ -21,27 +27,9 @@ export function registrarRotaPerguntas(app: FastifyInstance, deps: DepsPerguntas
     if ("status" in preparo) return reply.code(preparo.status).send(preparo.corpo);
     const { editalId, pergunta } = preparo;
 
-    let limpa: RespostaLimpa;
-    let custoEmbedding: bigint;
-    let tokensEntrada = 0;
-    let tokensSaida = 0;
-    let custoChat = 0n;
+    let gerada: RespostaGerada;
     try {
-      const contexto = await buscarContexto(deps, k, editalId, pergunta);
-      custoEmbedding = contexto.custoEmbedding;
-      if (contexto.trechos.length === 0) {
-        // Nada para o modelo ler: responder sem chamar o provedor (e sem gastar).
-        limpa = { texto: NAO_ENCONTREI, citacoes: [] };
-      } else {
-        const r = await deps.ia.responder({
-          sistema: prompt.sistema,
-          mensagens: [{ role: "user", content: montarMensagemUsuario(contexto.trechos, pergunta) }],
-        });
-        limpa = limparCitacoes(r.texto, contexto.trechos);
-        tokensEntrada = r.tokensEntrada;
-        tokensSaida = r.tokensSaida;
-        custoChat = r.custoMicrodolares;
-      }
+      gerada = await gerarResposta(deps, prompt, k, editalId, pergunta);
     } catch (err) {
       if (err instanceof TetoDiarioAtingidoError) {
         return erro(429, {
@@ -56,7 +44,8 @@ export function registrarRotaPerguntas(app: FastifyInstance, deps: DepsPerguntas
       });
     }
 
-    const custo = custoEmbedding + custoChat;
+    const { limpa, tokensEntrada, tokensSaida } = gerada;
+    const custo = gerada.custoEmbedding + gerada.custoChat;
     await gravarPergunta(db, {
       editalId,
       pergunta,

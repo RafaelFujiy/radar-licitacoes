@@ -8,6 +8,11 @@
       "@radar/source": "./src/app.ts",
       "types": "./dist/app.d.ts",
       "default": "./dist/app.js"
+    },
+    "./perguntas": {
+      "@radar/source": "./src/perguntas/index.ts",
+      "types": "./dist/perguntas/index.d.ts",
+      "default": "./dist/perguntas/index.js"
     }
   },
   "scripts": {

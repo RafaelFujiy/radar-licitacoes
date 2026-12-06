@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./indexacao": {
+      "@radar/source": "./src/indexacao/index.ts",
+      "types": "./dist/indexacao/index.d.ts",
+      "default": "./dist/indexacao/index.js"
+    }
+  },
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env --conditions=@radar/source src/main.ts",
     "build": "tsc -p tsconfig.build.json",
