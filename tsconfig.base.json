@@ -20,6 +20,9 @@
     "sourceMap": true,
     "customConditions": [
       "source"
+    ],
+    "types": [
+      "node"
     ]
   }
 }

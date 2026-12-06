@@ -207,6 +207,8 @@ importers:
         specifier: ^5.12.8
         version: 5.12.8
 
+  apps/worker: {}
+
   packages/shared:
     dependencies:
       zod:
