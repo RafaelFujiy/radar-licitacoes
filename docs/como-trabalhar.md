@@ -50,6 +50,7 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 | `main`         | o que está estável; recebe a `dev` no fim de cada fase |
 
 - Nunca push direto na `main` nem `--force` em `dev` ou `main`.
+- **CI verde antes do merge.** O CI (`.github/workflows/ci.yml`) roda `pnpm check` e `pnpm test` em todo PR. Enquanto o repositório for privado, o GitHub não aplica proteção de branch: quem faz o merge confere o CI verde no PR. Quando o repositório ficar público, a proteção de `dev` e `main` passa a exigir o CI.
 - Branch do card: `<tipo>/<número>-<resumo>`, ex.: `feat/12-cliente-pncp`, `fix/...`, `docs/...`, `chore/...`. Um card, uma branch, um PR.
 - **Commits convencionais em pt-BR, com o card no fim**: `feat(worker): ingere editais do dia sem duplicar (#12)`, `test(api): cobre pergunta sem trecho relevante (#18)`. Cada commit compila e passa nos testes.
 - Ganchos de git rodam no commit e no push. Se falharem, corrija; nunca `--no-verify`.
@@ -61,7 +62,7 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 | `pnpm format` | Prettier corrige a formatação do repo                                                 | pre-commit, só nos arquivos do commit |
 | `pnpm lint`   | ESLint com regras de tipo e de arquitetura (`any`, `process.env` fora de `config.ts`) | dentro do `pnpm check`                |
 | `pnpm check`  | formatação conferida + lint + typecheck + build                                       | pre-push (lefthook)                   |
-| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                  | à mão, antes do PR                    |
+| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                  | à mão antes do PR, e no CI em todo PR |
 
 Os ganchos são instalados pelo `pnpm install` (script `prepare`). Regra do lint desligada só com comentário na linha explicando o porquê.
 
