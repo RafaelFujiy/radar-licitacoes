@@ -2,6 +2,7 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { embedMany, generateText, type EmbeddingModel, type LanguageModel, type ModelMessage } from "ai";
 import type { PrismaClient } from "@radar/db";
+import { ConfigError } from "@radar/shared";
 import type { IaConfig } from "./config.js";
 import { calcularCusto } from "./custo.js";
 import { DIMENSAO_EMBEDDING, MODELO_CHAT_ANTHROPIC, MODELO_EMBEDDING } from "./precos.js";
@@ -47,38 +48,47 @@ export class DimensaoInvalidaError extends Error {
 }
 
 /**
- * Monta os modelos reais a partir da configuração.
- * O embedding é SEMPRE o da OpenAI (mesmo espaço vetorial em todos os ambientes, ADR 0004);
- * o chat muda com IA_PROVEDOR. O Ollama é acessado pelo endpoint OpenAI-compatível dele.
+ * Embedding: SEMPRE o da OpenAI (mesmo espaço vetorial em todos os ambientes, ADR 0004).
+ * Exige `OPENAI_API_KEY` só aqui, quando o modelo é pedido: quem só indexa não precisa da chave do chat.
  */
-export function criarModelos(config: IaConfig): Modelos {
+export function criarModeloEmbedding(config: IaConfig): ModeloEmbedding {
   if (config.IA_PROVEDOR === "falso") {
     throw new Error('IA_PROVEDOR=falso: injete os modelos de "@radar/ai/testing" em criarServicoIa.');
   }
-  const openai = createOpenAI(config.OPENAI_API_KEY ? { apiKey: config.OPENAI_API_KEY } : {});
-  const embedding: ModeloEmbedding = {
-    modelo: openai.embedding(MODELO_EMBEDDING),
-    provedor: "openai",
-    nome: MODELO_EMBEDDING,
-  };
+  if (!config.OPENAI_API_KEY) throw new ConfigError(["OPENAI_API_KEY: obrigatória para gerar embeddings"]);
+  const openai = createOpenAI({ apiKey: config.OPENAI_API_KEY });
+  return { modelo: openai.embedding(MODELO_EMBEDDING), provedor: "openai", nome: MODELO_EMBEDDING };
+}
+
+/**
+ * Chat conforme `IA_PROVEDOR`. O Ollama é acessado pelo endpoint OpenAI-compatível dele (sem chave);
+ * o Anthropic exige `ANTHROPIC_API_KEY`, conferida só aqui.
+ */
+export function criarModeloChat(config: IaConfig): ModeloChat {
+  if (config.IA_PROVEDOR === "falso") {
+    throw new Error('IA_PROVEDOR=falso: injete os modelos de "@radar/ai/testing" em criarServicoIa.');
+  }
   if (config.IA_PROVEDOR === "ollama") {
     // O Ollama ignora a chave, mas o SDK exige alguma.
     const ollama = createOpenAI({ baseURL: config.OLLAMA_URL, apiKey: "ollama", name: "ollama" });
-    return {
-      embedding,
-      chat: { modelo: ollama.chat(config.OLLAMA_MODELO), provedor: "ollama", nome: config.OLLAMA_MODELO },
-    };
+    return { modelo: ollama.chat(config.OLLAMA_MODELO), provedor: "ollama", nome: config.OLLAMA_MODELO };
   }
-  const anthropic = createAnthropic(config.ANTHROPIC_API_KEY ? { apiKey: config.ANTHROPIC_API_KEY } : {});
-  return {
-    embedding,
-    chat: { modelo: anthropic(MODELO_CHAT_ANTHROPIC), provedor: "anthropic", nome: MODELO_CHAT_ANTHROPIC },
-  };
+  if (!config.ANTHROPIC_API_KEY) {
+    throw new ConfigError(["ANTHROPIC_API_KEY: obrigatória quando IA_PROVEDOR=anthropic"]);
+  }
+  const anthropic = createAnthropic({ apiKey: config.ANTHROPIC_API_KEY });
+  return { modelo: anthropic(MODELO_CHAT_ANTHROPIC), provedor: "anthropic", nome: MODELO_CHAT_ANTHROPIC };
+}
+
+/** Os dois modelos juntos (para quem usa chat e embedding, como a API). Falha se faltar qualquer chave. */
+export function criarModelos(config: IaConfig): Modelos {
+  return { embedding: criarModeloEmbedding(config), chat: criarModeloChat(config) };
 }
 
 export interface OpcoesServico {
   db: BancoIa;
-  modelos: Modelos;
+  /** Só o que a operação usa: o worker de indexação passa apenas o embedding. */
+  modelos: Partial<Modelos>;
   tetoDiarioMicrodolares: number;
   /** Relógio injetável (testes de dia UTC). */
   agora?: () => Date;
@@ -91,6 +101,10 @@ export interface OpcoesServico {
 export function criarServicoIa(opcoes: OpcoesServico) {
   const { db, modelos, tetoDiarioMicrodolares } = opcoes;
   const agora = opcoes.agora ?? (() => new Date());
+  const exigir = <T>(modelo: T | undefined, nome: string): T => {
+    if (!modelo) throw new Error(`Serviço de IA criado sem o modelo de ${nome}.`);
+    return modelo;
+  };
 
   async function registrar(
     operacao: "embedding" | "resposta",
@@ -123,26 +137,28 @@ export function criarServicoIa(opcoes: OpcoesServico) {
     /** Vetores de 1536 dimensões, na ordem dos textos. */
     async gerarEmbeddings(textos: string[]): Promise<EmbeddingsIa> {
       if (textos.length === 0) return { vetores: [], tokens: 0, custoMicrodolares: 0n };
+      const embedding = exigir(modelos.embedding, "embedding");
       await verificarTeto(db, agora(), tetoDiarioMicrodolares);
-      const { embeddings, usage } = await embedMany({ model: modelos.embedding.modelo, values: textos });
+      const { embeddings, usage } = await embedMany({ model: embedding.modelo, values: textos });
       for (const vetor of embeddings) {
         if (vetor.length !== DIMENSAO_EMBEDDING) throw new DimensaoInvalidaError(vetor.length);
       }
-      const custoMicrodolares = await registrar("embedding", modelos.embedding, usage.tokens, 0, agora());
+      const custoMicrodolares = await registrar("embedding", embedding, usage.tokens, 0, agora());
       return { vetores: embeddings, tokens: usage.tokens, custoMicrodolares };
     },
 
     /** Resposta do chat (Haiku 5.5, ou o modelo local com IA_PROVEDOR=ollama). */
     async responder(entrada: { sistema: string; mensagens: ModelMessage[] }): Promise<RespostaIa> {
+      const chat = exigir(modelos.chat, "chat");
       await verificarTeto(db, agora(), tetoDiarioMicrodolares);
       const resultado = await generateText({
-        model: modelos.chat.modelo,
+        model: chat.modelo,
         system: entrada.sistema,
         messages: entrada.mensagens,
       });
       const tokensEntrada = resultado.usage.inputTokens ?? 0;
       const tokensSaida = resultado.usage.outputTokens ?? 0;
-      const custoMicrodolares = await registrar("resposta", modelos.chat, tokensEntrada, tokensSaida, agora());
+      const custoMicrodolares = await registrar("resposta", chat, tokensEntrada, tokensSaida, agora());
       return { texto: resultado.text, tokensEntrada, tokensSaida, custoMicrodolares };
     },
   };

@@ -10,6 +10,8 @@ export {
 } from "./precos.js";
 export {
   DimensaoInvalidaError,
+  criarModeloChat,
+  criarModeloEmbedding,
   criarModelos,
   criarServicoIa,
   type EmbeddingsIa,
