@@ -54,6 +54,17 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 - **Commits convencionais em pt-BR, com o card no fim**: `feat(worker): ingere editais do dia sem duplicar (#12)`, `test(api): cobre pergunta sem trecho relevante (#18)`. Cada commit compila e passa nos testes.
 - Ganchos de git rodam no commit e no push. Se falharem, corrija; nunca `--no-verify`.
 
+### Comandos de conferência
+
+| Comando       | O que faz                                                                             | Quando roda sozinho                   |
+| ------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
+| `pnpm format` | Prettier corrige a formatação do repo                                                 | pre-commit, só nos arquivos do commit |
+| `pnpm lint`   | ESLint com regras de tipo e de arquitetura (`any`, `process.env` fora de `config.ts`) | dentro do `pnpm check`                |
+| `pnpm check`  | formatação conferida + lint + typecheck + build                                       | pre-push (lefthook)                   |
+| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                  | à mão, antes do PR                    |
+
+Os ganchos são instalados pelo `pnpm install` (script `prepare`). Regra do lint desligada só com comentário na linha explicando o porquê.
+
 ## 4. Testes
 
 Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o comportamento: `não duplica edital quando a ingestão roda duas vezes`. Bug corrigido ganha primeiro o teste que o reproduz.

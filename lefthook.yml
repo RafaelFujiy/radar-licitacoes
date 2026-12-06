@@ -1,0 +1,12 @@
+# Ganchos de git. Instalados pelo "pnpm install" (script prepare). Nunca use --no-verify.
+pre-commit:
+  commands:
+    formatar:
+      glob: "*.{js,mjs,ts,tsx,json,md,yml,yaml,css}"
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    check:
+      run: pnpm check
