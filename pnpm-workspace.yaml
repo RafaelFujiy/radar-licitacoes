@@ -4,6 +4,9 @@ packages:
 # Scripts de instalação liberados (pnpm bloqueia por padrão).
 allowBuilds:
   esbuild: true
+  # Baixam o motor de schema usado por migrate; sem eles o prisma migrate não roda.
+  prisma: true
+  "@prisma/engines": true
   # Os ganchos são instalados pelo script "prepare", não pelo postinstall do lefthook.
   lefthook: false
   # Addons nativos opcionais do ssh2/protobufjs (vindos do Testcontainers): não são necessários.

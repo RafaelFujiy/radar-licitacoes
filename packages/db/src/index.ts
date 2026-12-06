@@ -1,0 +1,9 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "./generated/client.js";
+
+export * from "./generated/client.js";
+
+/** Cria um cliente Prisma ligado ao Postgres pelo driver adapter (`pg`). */
+export function criarClienteDb(databaseUrl: string): PrismaClient {
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+}

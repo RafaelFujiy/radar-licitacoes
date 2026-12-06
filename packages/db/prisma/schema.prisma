@@ -1,0 +1,20 @@
+// Modelo de dados do Radar. Nomes em português; no banco, snake_case via @map/@@map.
+// Datas em UTC (timestamptz) e dinheiro em centavos inteiros (BigInt, nunca float).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatusProcessamento {
+  pendente
+
+  @@map("status_processamento")
+}
