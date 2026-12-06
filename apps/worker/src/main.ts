@@ -1,4 +1,4 @@
-import { criarModelos, criarServicoIa, loadIaConfig, type IaConfig } from "@radar/ai";
+import { criarModeloEmbedding, criarServicoIa, loadIaConfig, type IaConfig, type ModeloEmbedding } from "@radar/ai";
 import { criarClienteDb } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import { loadWorkerConfig, type WorkerConfig } from "./config.js";
@@ -13,9 +13,12 @@ import { criarPncpCliente } from "./pncp/fabrica.js";
 /** Processo do worker: sobe o consumidor da fila `ingestao`, registra o agendamento e desliga limpo. */
 let config: WorkerConfig;
 let iaConfig: IaConfig;
+let embedding: ModeloEmbedding;
 try {
   config = loadWorkerConfig();
   iaConfig = loadIaConfig();
+  // O worker só embeda: exige a OPENAI_API_KEY, e a do chat (Anthropic) não é necessária para subir.
+  embedding = criarModeloEmbedding(iaConfig);
 } catch (err) {
   if (err instanceof ConfigError) {
     log("error", err.message);
@@ -67,7 +70,7 @@ const workerIndexacao = criarWorkerIndexacao(
     db,
     ia: criarServicoIa({
       db,
-      modelos: criarModelos(iaConfig),
+      modelos: { embedding },
       tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES,
     }),
     chunker: {

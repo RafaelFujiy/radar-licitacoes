@@ -202,6 +202,26 @@ describe("busca por vizinho mais próximo", () => {
   });
 });
 
+describe("busca textual", () => {
+  it("usa o índice GIN do tsv numa consulta websearch_to_tsquery em português", async () => {
+    const id = await criarDocumentoExtraido(["Aquisição de luvas cirúrgicas descartáveis"]);
+    const { deps } = montarDeps();
+    await indexarDocumento(id, deps);
+
+    const achados = await banco.db.$queryRaw<{ conteudo: string }[]>`
+      SELECT conteudo FROM chunks WHERE tsv @@ websearch_to_tsquery('portuguese', 'luva cirúrgica -sapato')`;
+    expect(achados).toHaveLength(1);
+
+    // com poucas linhas o planejador preferiria o scan sequencial: desencorajamos para provar que o índice serve
+    const plano = await banco.db.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SET LOCAL enable_seqscan = off");
+      return tx.$queryRaw<{ "QUERY PLAN": string }[]>`
+        EXPLAIN SELECT id FROM chunks WHERE tsv @@ websearch_to_tsquery('portuguese', 'luva cirúrgica')`;
+    });
+    expect(plano.map((l) => l["QUERY PLAN"]).join("\n")).toContain("chunks_tsv_idx");
+  });
+});
+
 describe("solicitarIndexacao", () => {
   it("enfileira só os documentos extraido do edital, com o id do documento como jobId", async () => {
     const editalId = await criarEdital();

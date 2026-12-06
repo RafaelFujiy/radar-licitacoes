@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { criarModelos, criarServicoIa, loadIaConfig } from "@radar/ai";
+import { criarModeloEmbedding, criarServicoIa, loadIaConfig } from "@radar/ai";
 import { criarClienteDb } from "@radar/db";
 import { ConfigError, FILA_INDEXACAO } from "@radar/shared";
 import { QueueEvents } from "bullmq";
@@ -42,7 +42,7 @@ async function main(): Promise<number> {
       db,
       ia: criarServicoIa({
         db,
-        modelos: criarModelos(iaConfig),
+        modelos: { embedding: criarModeloEmbedding(iaConfig) },
         tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES,
       }),
       chunker: {
