@@ -13,8 +13,12 @@ export type PerguntarEditalBody = z.infer<typeof PerguntarEditalBodySchema>;
 /** Parâmetros de rota: o id do edital. */
 export const PerguntarEditalParamsSchema = z.object({ id: z.uuid() });
 
-/** Uma citação da resposta: a página do edital que sustenta a afirmação e o trecho que a IA recebeu dela. */
+/**
+ * Uma citação da resposta: o documento e a página do edital que sustentam a afirmação e o trecho que a IA recebeu dela.
+ * O `documentoId` é o que o front usa para abrir o PDF (`/documentos/:id/arquivo#page=N`).
+ */
 export const CitacaoSchema = z.object({
+  documentoId: z.uuid(),
   pagina: z.number().int().min(1),
   trecho: z.string(),
 });
@@ -62,3 +66,20 @@ export const ErroPerguntaResponseSchema = z.object({
   problemas: z.array(z.string()).optional(),
 });
 export type ErroPerguntaResponse = z.infer<typeof ErroPerguntaResponseSchema>;
+
+/**
+ * Códigos de erro que o stream de perguntas manda ao cliente (`errorText` da parte `error` do stream de UI).
+ * Sem detalhe do provedor: o motivo real fica só no log da API.
+ */
+export const ErroStreamSchema = z.enum(["teto_diario_atingido", "erro_provedor"]);
+export type ErroStream = z.infer<typeof ErroStreamSchema>;
+
+/** Nome da parte de dados do stream que traz a resposta final (`data-resposta`, o tipo da parte no stream de UI). */
+export const PARTE_RESPOSTA = "data-resposta";
+
+/**
+ * 200 de `GET /editais/:id/prontidao`: o edital já pode ser perguntado. Os demais estados são os mesmos
+ * da rota de perguntas: 409 (`EditalNaoProntoResponse`) e 422 (`SemDocumentosLegiveisResponse`).
+ */
+export const EditalProntoResponseSchema = z.object({ status: z.literal("pronto") });
+export type EditalProntoResponse = z.infer<typeof EditalProntoResponseSchema>;

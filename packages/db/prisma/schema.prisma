@@ -149,7 +149,7 @@ model Pergunta {
   editalId          String   @map("edital_id") @db.Uuid
   pergunta          String
   resposta          String
-  /// Lista de `{ pagina, chunkId, trecho }`: só páginas que estavam nos trechos entregues ao modelo.
+  /// Lista de `{ documentoId, pagina, chunkId, trecho }`: só páginas que estavam nos trechos entregues ao modelo.
   citacoes          Json
   /// Tokens do chat (a resposta); o embedding da pergunta só entra no custo.
   tokensEntrada     Int      @map("tokens_entrada")
@@ -158,6 +158,8 @@ model Pergunta {
   custoMicrodolares BigInt   @map("custo_microdolares")
   /// Versão do prompt de sistema usada (ex.: "v1"), para comparar respostas entre versões.
   promptVersao      String   @map("prompt_versao")
+  /// Verdadeiro quando o cliente desconectou no meio do streaming: `resposta` é o texto parcial.
+  interrompida      Boolean  @default(false)
   criadoEm          DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
 
   edital Edital @relation(fields: [editalId], references: [id], onDelete: Cascade)
