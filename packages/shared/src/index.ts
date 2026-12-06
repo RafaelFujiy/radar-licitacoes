@@ -32,3 +32,4 @@ export {
   type IndexarDocumentoJob,
 } from "./jobs.js";
 export { MotivoErroSchema, type MotivoErro } from "./documentos.js";
+export { NotaBuscaSchema, TrechoEncontradoSchema, type NotaBusca, type TrechoEncontrado } from "./busca.js";

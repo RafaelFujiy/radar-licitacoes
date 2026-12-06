@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@radar/db";
+import { vetorParaSql, type PrismaClient } from "@radar/db";
 import type { ServicoIa } from "@radar/ai";
 import type { Logger } from "../log.js";
 import { cortarEmChunks, type Chunk, type OpcoesChunker } from "./chunker.js";
@@ -16,11 +16,6 @@ export type ResultadoIndexacao =
   | { resultado: "indexado"; chunks: number; tokens: number; custoMicrodolares: bigint }
   | { resultado: "copiado"; chunks: number; deDocumentoId: string }
   | { resultado: "ignorado"; motivo: "documento-inexistente" | "status-nao-extraido" };
-
-/** Formato textual que o pgvector aceita: `[0.1,0.2,...]`. Chega ao Postgres como parâmetro e é convertido por `::vector`. */
-export function vetorParaSql(vetor: number[]): string {
-  return `[${vetor.join(",")}]`;
-}
 
 /**
  * Transforma as páginas de um documento `extraido` em chunks com vetor e marca o documento `indexado`.

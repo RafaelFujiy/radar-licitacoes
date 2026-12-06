@@ -4,7 +4,8 @@ import { iniciarBancoDeTeste, type BancoDeTeste } from "@radar/db/testing";
 import type { Queue } from "bullmq";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPCOES_PADRAO } from "./chunker.js";
-import { indexarDocumento, vetorParaSql, type DepsIndexar } from "./indexar.js";
+import { vetorParaSql } from "@radar/db";
+import { indexarDocumento, type DepsIndexar } from "./indexar.js";
 import { solicitarIndexacao } from "./solicitar.js";
 
 let banco: BancoDeTeste;
