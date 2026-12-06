@@ -19,3 +19,11 @@ export {
   type ListarEditaisResponse,
   type StatusProcessamento,
 } from "./editais.js";
+export {
+  BaixarDocumentoJobSchema,
+  FILA_DOCUMENTOS,
+  FILA_INGESTAO,
+  JOB_BAIXAR_DOCUMENTO,
+  JOB_BUSCAR_EDITAIS_DO_DIA,
+  type BaixarDocumentoJob,
+} from "./jobs.js";
