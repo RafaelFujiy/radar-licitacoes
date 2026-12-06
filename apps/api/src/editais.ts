@@ -1,6 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import type { Prisma, PrismaClient } from "@radar/db";
-import { ListarEditaisQuerySchema, ListarEditaisResponseSchema, type ListarEditaisResponse } from "@radar/shared";
+import {
+  EditalDetalheSchema,
+  ListarEditaisQuerySchema,
+  ListarEditaisResponseSchema,
+  PerguntarEditalParamsSchema,
+  type EditalDetalhe,
+  type EditalResumo,
+  type ListarEditaisResponse,
+} from "@radar/shared";
 import { codificarCursor, decodificarCursor } from "./cursor.js";
 
 const UM_DIA_MS = 24 * 60 * 60 * 1000;
@@ -10,6 +18,23 @@ const SO_DATA = /^\d{4}-\d{2}-\d{2}$/;
 function limiteSuperior(publicadoAte: string): Prisma.DateTimeFilter {
   const data = new Date(publicadoAte);
   return SO_DATA.test(publicadoAte) ? { lt: new Date(data.getTime() + UM_DIA_MS) } : { lte: data };
+}
+
+/** O edital como a api o devolve (a lista e o detalhe usam o mesmo desenho). */
+function resumoDe(e: Prisma.EditalGetPayload<object>): EditalResumo {
+  return {
+    id: e.id,
+    orgao: e.orgao,
+    objeto: e.objeto,
+    modalidade: e.modalidade,
+    uf: e.uf,
+    portalOrigem: e.portalOrigem,
+    linkOrigem: e.linkOrigem,
+    valorEstimadoCentavos: e.valorEstimadoCentavos === null ? null : e.valorEstimadoCentavos.toString(),
+    dataPublicacao: e.dataPublicacao.toISOString(),
+    dataAbertura: e.dataAbertura === null ? null : e.dataAbertura.toISOString(),
+    statusProcessamento: e.statusProcessamento,
+  };
 }
 
 /** GET /editais: filtros combináveis, ordem por publicação (mais recentes primeiro) e paginação por cursor. */
@@ -57,21 +82,30 @@ export function registrarRotaEditais(app: FastifyInstance, db: PrismaClient): vo
     const ultimo = pagina.at(-1);
 
     const body: ListarEditaisResponse = {
-      itens: pagina.map((e) => ({
-        id: e.id,
-        orgao: e.orgao,
-        objeto: e.objeto,
-        modalidade: e.modalidade,
-        uf: e.uf,
-        portalOrigem: e.portalOrigem,
-        linkOrigem: e.linkOrigem,
-        valorEstimadoCentavos: e.valorEstimadoCentavos === null ? null : e.valorEstimadoCentavos.toString(),
-        dataPublicacao: e.dataPublicacao.toISOString(),
-        dataAbertura: e.dataAbertura === null ? null : e.dataAbertura.toISOString(),
-        statusProcessamento: e.statusProcessamento,
-      })),
+      itens: pagina.map(resumoDe),
       proximoCursor: linhas.length > limite && ultimo ? codificarCursor(ultimo) : null,
     };
     return ListarEditaisResponseSchema.parse(body);
+  });
+
+  /** GET /editais/:id: o edital, os documentos (com status e motivo de erro) e se já há trechos indexados. */
+  app.get("/editais/:id", async (req, reply) => {
+    const params = PerguntarEditalParamsSchema.safeParse(req.params);
+    const edital = params.success
+      ? await db.edital.findUnique({
+          where: { id: params.data.id },
+          include: {
+            documentos: {
+              select: { id: true, nome: true, status: true, motivoErro: true },
+              orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+            },
+          },
+        })
+      : null;
+    if (!edital) return reply.code(404).send({ erro: "edital_nao_encontrado", mensagem: "Edital não encontrado." });
+
+    const indexado = await db.chunk.findFirst({ where: { documento: { editalId: edital.id } }, select: { id: true } });
+    const body: EditalDetalhe = { ...resumoDe(edital), documentos: edital.documentos, indexado: indexado !== null };
+    return EditalDetalheSchema.parse(body);
   });
 }
