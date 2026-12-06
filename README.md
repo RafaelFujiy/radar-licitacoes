@@ -26,3 +26,14 @@ Ver [`docs/adr`](docs/adr).
 ## Como trabalhamos
 
 Ver [`docs/como-trabalhar.md`](docs/como-trabalhar.md).
+
+## Como rodar
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up      # Postgres (porta 5433) e Redis no Docker
+pnpm dev        # web :3000, api :3001, worker
+```
+
+Saúde da api: `GET /healthz` (processo vivo) e `GET /readyz` (Postgres e Redis respondendo).

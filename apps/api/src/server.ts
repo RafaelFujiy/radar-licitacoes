@@ -1,6 +1,7 @@
 import { ConfigError } from "@radar/shared";
 import { buildApp } from "./app.js";
 import { loadApiConfig, type ApiConfig } from "./config.js";
+import { criarVerificacoes } from "./readiness.js";
 
 let config: ApiConfig;
 try {
@@ -13,7 +14,8 @@ try {
   throw err;
 }
 
-const app = buildApp({ logger: { level: config.LOG_LEVEL } });
+const { checks, fechar } = criarVerificacoes(config);
+const app = buildApp({ logger: { level: config.LOG_LEVEL }, checks, aoFechar: fechar });
 
 try {
   await app.listen({ port: config.API_PORT, host: "127.0.0.1" });
