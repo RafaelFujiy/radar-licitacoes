@@ -30,6 +30,13 @@ export const WorkerConfigSchema = z.object({
   DOCUMENTOS_CONCORRENCIA: z.coerce.number().int().min(1).max(32).default(4),
   DOCUMENTOS_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(3),
   DOCUMENTOS_BACKOFF_MS: z.coerce.number().int().min(10).default(30_000),
+  /** Indexação: chunk de 500 tokens com 15% de sobreposição (ADR 0005), textos por chamada de embedding. */
+  INDEXACAO_CHUNK_TOKENS: z.coerce.number().int().min(50).max(2000).default(500),
+  INDEXACAO_SOBREPOSICAO_PERCENTUAL: z.coerce.number().int().min(0).max(50).default(15),
+  INDEXACAO_LOTE_EMBEDDINGS: z.coerce.number().int().min(1).max(2048).default(100),
+  INDEXACAO_CONCORRENCIA: z.coerce.number().int().min(1).max(16).default(2),
+  INDEXACAO_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(3),
+  INDEXACAO_BACKOFF_MS: z.coerce.number().int().min(10).default(30_000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 

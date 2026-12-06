@@ -41,7 +41,7 @@ async function main(): Promise<number> {
     log("info", `ingestão de ${values.data}`, { ...resumo });
     return 0;
   } finally {
-    await Promise.all([filas.ingestao.close(), filas.documentos.close(), db.$disconnect()]);
+    await Promise.all([filas.ingestao.close(), filas.documentos.close(), filas.indexacao.close(), db.$disconnect()]);
   }
 }
 

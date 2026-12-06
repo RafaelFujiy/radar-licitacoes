@@ -1,9 +1,11 @@
 import {
   FILA_DOCUMENTOS,
+  FILA_INDEXACAO,
   FILA_INGESTAO,
   JOB_BAIXAR_DOCUMENTO,
   JOB_BUSCAR_EDITAIS_DO_DIA,
   type BaixarDocumentoJob,
+  type IndexarDocumentoJob,
 } from "@radar/shared";
 import { Queue, type ConnectionOptions } from "bullmq";
 
@@ -25,12 +27,14 @@ export interface OpcoesDocumentosFila {
 export interface Filas {
   ingestao: Queue;
   documentos: Queue<BaixarDocumentoJob>;
+  indexacao: Queue<IndexarDocumentoJob>;
 }
 
 export function criarFilas(
   conexao: ConnectionOptions,
   opcoes: OpcoesIngestaoFila,
   documentos: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 },
+  indexacao: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 },
 ): Filas {
   return {
     ingestao: new Queue(FILA_INGESTAO, {
@@ -50,6 +54,17 @@ export function criarFilas(
         backoff: { type: "exponential", delay: documentos.backoffMs },
         removeOnComplete: { count: 1000 },
         removeOnFail: { count: 1000 },
+      },
+    }),
+    indexacao: new Queue<IndexarDocumentoJob>(FILA_INDEXACAO, {
+      connection: conexao,
+      defaultJobOptions: {
+        attempts: indexacao.tentativas,
+        backoff: { type: "exponential", delay: indexacao.backoffMs },
+        // Sem reter o job: o jobId é o id do documento, e um job guardado impediria pedir de novo
+        // (por exemplo, no dia seguinte a um teto atingido). O estado final está em `documentos.status`.
+        removeOnComplete: true,
+        removeOnFail: true,
       },
     }),
   };
