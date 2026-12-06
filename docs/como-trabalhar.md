@@ -57,12 +57,13 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 
 ### Comandos de conferência
 
-| Comando       | O que faz                                                                             | Quando roda sozinho                   |
-| ------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
-| `pnpm format` | Prettier corrige a formatação do repo                                                 | pre-commit, só nos arquivos do commit |
-| `pnpm lint`   | ESLint com regras de tipo e de arquitetura (`any`, `process.env` fora de `config.ts`) | dentro do `pnpm check`                |
-| `pnpm check`  | formatação conferida + lint + typecheck + build                                       | pre-push (lefthook)                   |
-| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                  | à mão antes do PR, e no CI em todo PR |
+| Comando       | O que faz                                                                                 | Quando roda sozinho                   |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| `pnpm format` | Prettier corrige a formatação do repo                                                     | pre-commit, só nos arquivos do commit |
+| `pnpm lint`   | ESLint com regras de tipo e de arquitetura (`any`, `process.env` fora de `config.ts`)     | dentro do `pnpm check`                |
+| `pnpm check`  | formatação conferida + lint + typecheck + build                                           | pre-push (lefthook)                   |
+| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                      | à mão antes do PR, e no CI em todo PR |
+| `pnpm e2e`    | Playwright: o fluxo no navegador (Docker com Postgres e Redis ligado, `pnpm build` feito) | job `e2e` do CI em todo PR            |
 
 Os ganchos são instalados pelo `pnpm install` (script `prepare`). Regra do lint desligada só com comentário na linha explicando o porquê.
 
@@ -80,6 +81,25 @@ Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o co
 - Cada teste cria os próprios dados e roda em qualquer ordem.
 - Integração usa banco descartável. Nunca rode nada contra um banco que não seja local.
 - Chamada a LLM em teste de unidade ou integração usa provedor falso. Só o eval chama o modelo de verdade.
+
+### Pirâmide de testes
+
+Muitos testes baratos embaixo, poucos caros em cima. Cada camada cobre uma coisa e não repete a de baixo.
+
+| Camada     | O que cobre no projeto                                                                                          | Roda com                              | Quando roda                |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------- |
+| Unitário   | Função pura: chunker, RRF, limpeza de citações, cálculo de custo, formatação                                    | `pnpm test` (Vitest, sem I/O)         | todo PR                    |
+| Integração | Rota ou job com Postgres e Redis reais (busca híbrida, rotas da API, ingestão), IA falsa                        | `pnpm test` (Vitest + Testcontainers) | todo PR                    |
+| E2E        | O fluxo do usuário no navegador: lista → edital → pergunta → resposta com a página citada. API e web de verdade | `pnpm e2e` (Playwright, só Chromium)  | job `e2e` do CI em todo PR |
+| Eval       | Qualidade da IA: perguntas de referência com resposta esperada, contra o modelo real (card #23)                 | script próprio                        | CI, com teto de gasto      |
+
+Como o E2E é montado (`tests/e2e`):
+
+- Banco próprio `radar_e2e` no mesmo Postgres do `docker-compose` (criado no `globalSetup`) e Redis no banco lógico 15. Nunca o banco `radar` de dev.
+- API de boot próprio (`src/api-e2e.ts`): o mesmo `buildApp` com os modelos falsos de `@radar/ai/testing`. Sem rede e sem chave.
+- Portas 3101 (API) e 3100 (web compilada), para rodar junto com o `pnpm dev`. Rode `pnpm build` antes de `pnpm e2e`.
+- Cada teste cria o próprio edital pelo Prisma (`src/dados.ts`); o worker não sobe, então o edital "não indexado" fica não indexado.
+- O E2E confere o link da citação (`/api/documentos/<id>/arquivo#page=N`), mas não abre o PDF: não depende de rede.
 
 ## 5. O PR
 
