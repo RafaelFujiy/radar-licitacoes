@@ -1,5 +1,7 @@
 export {
+  criarFilaIndexacao,
   criarFilas,
+  OPCOES_FILA_PADRAO,
   enfileirarDownload,
   registrarAgendamentoIngestao,
   ID_AGENDADOR_INGESTAO,
