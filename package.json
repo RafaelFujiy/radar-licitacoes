@@ -1,0 +1,16 @@
+{
+  "name": "radar-licitacoes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Encontra editais no PNCP, lê os PDFs com IA e diz a uma PME em quais licitações vale entrar.",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {}
+}

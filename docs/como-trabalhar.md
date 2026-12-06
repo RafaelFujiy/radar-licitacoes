@@ -1,0 +1,116 @@
+# Como trabalhar no Radar de Licitações
+
+Este guia diz **como** um card vira código. O **que** construir está no plano (doc "Radar de Licitações com IA — Escopo e Plano de Estudos") e nos ADRs em [`adr/`](adr/).
+
+## Papéis
+
+| Quem | Faz |
+|---|---|
+| **Rafael (arquiteto)** | Decide a arquitetura e as "Decisões em aberto" dos cards, escreve ou aprova os ADRs, revisa e aprova todo PR, responde às perguntas de entrevista de cada card com as próprias palavras |
+| **Claude (desenvolvedor)** | Pega o card, propõe um plano, escreve testes e código, abre o PR com evidências, explica no PR o que cada parte faz |
+
+O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no card ou no PR e espera.
+
+## 1. O caminho de um card
+
+```
+Épico ──► card (issue #N) ──► branch ──► plano ──► testes + código ──► PR para a dev ──► revisão do Rafael ──► merge
+```
+
+1. **Escolha o card.** Na milestone da fase atual, o próximo card aberto, na ordem do épico. Se algum "Depende de" não estiver fechado, não comece.
+2. **Leia o card inteiro** e o que ele manda ler. Se algo estiver vago, pergunte no card antes de codar.
+3. **Crie a branch** a partir da `dev` (seção 3).
+4. **Plano antes do código.** O Claude mostra o plano em passos pequenos e o Rafael confere contra o "Escopo" e o "Não pode" do card.
+5. **Testes e código**, um passo por vez, commits atômicos.
+6. **`pnpm check` verde** (formatação, lint, tipos e build).
+7. **PR para a `dev`** com o modelo preenchido e as evidências (seção 5). O PR fecha o card com `Closes #N`.
+8. **Revisão do Rafael**, ajustes, merge.
+9. **Fim de fase:** PR da `dev` para a `main`, com tag `fase-N`.
+
+## 2. Como o card é montado
+
+- **Épico**: issue com o rótulo `épico`, um objetivo grande e os cards como sub-issues.
+- **Card**: cabe em uma sessão de trabalho (uma aula do plano, cerca de 3 h de revisão do Rafael). Modelo fixo:
+  - **Cabeçalho**: épico, app, tamanho, "Depende de"
+  - **História de usuário** e **Contexto**
+  - **Escopo** (dentro e fora)
+  - **Requisitos** e **Regras**
+  - **Critérios de aceite** (Dado/Quando/Então)
+  - **Plano de testes**
+  - **Diretrizes técnicas**: o que ler e o **Não pode**
+  - **Decisões do arquiteto**: o que o Rafael precisa decidir antes ou durante o card
+  - **Perguntas de entrevista** que o card prepara
+- **Pronto** = critérios de aceite marcados + testes do plano verdes + `pnpm check` verde + PR aprovado. Não existe "pronto, mas falta teste".
+
+## 3. Git
+
+| Branch | Para quê |
+|---|---|
+| `dev` (padrão) | integração do dia a dia; todo PR de card entra aqui |
+| `main` | o que está estável; recebe a `dev` no fim de cada fase |
+
+- Nunca push direto na `main` nem `--force` em `dev` ou `main`.
+- Branch do card: `<tipo>/<número>-<resumo>`, ex.: `feat/12-cliente-pncp`, `fix/...`, `docs/...`, `chore/...`. Um card, uma branch, um PR.
+- **Commits convencionais em pt-BR, com o card no fim**: `feat(worker): ingere editais do dia sem duplicar (#12)`, `test(api): cobre pergunta sem trecho relevante (#18)`. Cada commit compila e passa nos testes.
+- Ganchos de git rodam no commit e no push. Se falharem, corrija; nunca `--no-verify`.
+
+## 4. Testes
+
+Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o comportamento: `não duplica edital quando a ingestão roda duas vezes`. Bug corrigido ganha primeiro o teste que o reproduz.
+
+| Tipo | Para quê | Ferramenta |
+|---|---|---|
+| Unitário | funções puras: chunker, normalização, cálculo de custo | Vitest |
+| Integração | rota ou job com Postgres e Redis reais | Vitest + Testcontainers |
+| E2E | fluxo no navegador: abrir edital e perguntar | Playwright |
+| Eval | qualidade da IA: perguntas de referência com resposta esperada | script próprio, roda no CI |
+
+- Cada teste cria os próprios dados e roda em qualquer ordem.
+- Integração usa banco descartável. Nunca rode nada contra um banco que não seja local.
+- Chamada a LLM em teste de unidade ou integração usa provedor falso. Só o eval chama o modelo de verdade.
+
+## 5. O PR
+
+Preencha o modelo (`.github/pull_request_template.md`):
+
+1. `Closes #N`
+2. **Critérios de aceite** copiados do card e marcados
+3. **Testes**: saída do `pnpm check` e do `pnpm test`
+4. **Antes e depois**: print, saída de terminal ou resposta da API (arraste a imagem para o PR; não commite prints)
+5. **O que este PR ensina**: os conceitos novos e onde estão no código, para o Rafael revisar entendendo
+6. **Checklist** de segurança e custo
+
+## 6. Regras de arquitetura
+
+1. **A API responde rápido; o que é lento vai para a fila** e roda no worker.
+2. **Tudo que cruza fronteira tem schema Zod** (entrada da API, resposta do LLM, payload de job), definido em `packages/shared`.
+3. **Idempotência**: rodar de novo não duplica (`pncp_id` único, hash do PDF).
+4. **Configuração só em `config`**, validada com Zod no boot. Nada de `process.env` espalhado.
+5. **Custo de IA sempre registrado**: toda chamada grava tokens e custo; o teto diário bloqueia quando estoura.
+6. **Sem scraping.** Só APIs oficiais (PNCP e Compras.gov.br).
+7. **Datas em UTC, dinheiro em centavos inteiros.**
+
+## 7. Trabalhando com o Claude
+
+1. **Contexto primeiro**: "Leia o `CLAUDE.md`, o card #N e o que ele manda ler. Faça um plano em passos pequenos antes de escrever código."
+2. **Confira o plano** contra o card. Recuse plano que invente pasta, biblioteca ou padrão fora do card ou dos ADRs.
+3. **Teste primeiro** sempre que der.
+4. **Desconfie**: "funciona" só com teste passando ou print da execução.
+
+Sinais de que saiu do trilho: biblioteca nova sem ADR; `any`; `process.env` fora de `config`; regra de negócio no controller ou no front; teste apagado para passar; segredo no código.
+
+## 8. Nunca
+
+- Segredo (chave de API, senha real) em código, commit, print, PR ou issue. Só em `.env`, com modelo fictício em `.env.example`.
+- Pular ganchos, CI ou revisão.
+- Chamar a API paga de LLM em loop sem o teto de gasto ligado.
+
+## 9. Definição de pronto
+
+- [ ] Critérios de aceite do card atendidos
+- [ ] Testes do plano escritos e verdes
+- [ ] `pnpm check` verde
+- [ ] Sem segredo, dado pessoal ou `console.log` esquecido
+- [ ] Documentação atualizada no mesmo PR (README, ADR, glossário do plano)
+- [ ] PR com evidências, `Closes #N` e aprovação do Rafael
+- [ ] Rafael respondeu as perguntas de entrevista do card
