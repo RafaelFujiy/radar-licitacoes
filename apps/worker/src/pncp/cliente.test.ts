@@ -42,7 +42,7 @@ function criarCliente(opcoes: { tentativas?: number; timeoutMs?: number } = {}) 
     },
     fetchFn: async (url, init) => {
       const r = await undiciFetch(url, { ...init, dispatcher: agent });
-      return r as unknown as Response;
+      return r;
     },
   });
 }
