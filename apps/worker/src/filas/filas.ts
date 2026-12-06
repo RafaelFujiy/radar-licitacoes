@@ -17,12 +17,21 @@ export interface OpcoesIngestaoFila {
 /** O agendador é identificado por este id: registrar de novo atualiza em vez de duplicar. */
 export const ID_AGENDADOR_INGESTAO = "ingestao-diaria";
 
+export interface OpcoesDocumentosFila {
+  tentativas: number;
+  backoffMs: number;
+}
+
 export interface Filas {
   ingestao: Queue;
   documentos: Queue<BaixarDocumentoJob>;
 }
 
-export function criarFilas(conexao: ConnectionOptions, opcoes: OpcoesIngestaoFila): Filas {
+export function criarFilas(
+  conexao: ConnectionOptions,
+  opcoes: OpcoesIngestaoFila,
+  documentos: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 },
+): Filas {
   return {
     ingestao: new Queue(FILA_INGESTAO, {
       connection: conexao,
@@ -34,7 +43,15 @@ export function criarFilas(conexao: ConnectionOptions, opcoes: OpcoesIngestaoFil
         removeOnFail: { count: 100 },
       },
     }),
-    documentos: new Queue<BaixarDocumentoJob>(FILA_DOCUMENTOS, { connection: conexao }),
+    documentos: new Queue<BaixarDocumentoJob>(FILA_DOCUMENTOS, {
+      connection: conexao,
+      defaultJobOptions: {
+        attempts: documentos.tentativas,
+        backoff: { type: "exponential", delay: documentos.backoffMs },
+        removeOnComplete: { count: 1000 },
+        removeOnFail: { count: 1000 },
+      },
+    }),
   };
 }
 

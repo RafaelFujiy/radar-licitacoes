@@ -16,9 +16,11 @@
     "@radar/shared": "workspace:*",
     "bullmq": "^6.7.12",
     "undici": "^8.14.1",
+    "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "pdf-lib": "^1.17.1",
     "testcontainers": "^12.2.2"
   }
 }

@@ -23,6 +23,16 @@ enum StatusProcessamento {
   @@map("status_processamento")
 }
 
+/// Por que um documento terminou em `erro`. Os mesmos códigos vivem em @radar/shared.
+enum MotivoErro {
+  FORMATO_NAO_SUPORTADO
+  PDF_SEM_TEXTO
+  DOWNLOAD_FALHOU
+  PDF_CORROMPIDO
+
+  @@map("motivo_erro")
+}
+
 /// Uma contratação publicada no PNCP.
 model Edital {
   id                    String              @id @default(uuid(7)) @db.Uuid
@@ -58,13 +68,28 @@ model Documento {
   hashSha256   String?             @map("hash_sha256") @db.Char(64)
   totalPaginas Int?                @map("total_paginas")
   status       StatusProcessamento @default(pendente)
-  motivoErro   String?             @map("motivo_erro")
+  motivoErro   MotivoErro?         @map("motivo_erro")
   criadoEm     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   atualizadoEm DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  edital Edital @relation(fields: [editalId], references: [id], onDelete: Cascade)
+  edital  Edital   @relation(fields: [editalId], references: [id], onDelete: Cascade)
+  paginas Pagina[]
 
   @@unique([editalId, urlOrigem])
   @@index([hashSha256])
   @@map("documentos")
+}
+
+/// O texto de uma página de um PDF já extraído. Base dos trechos (chunks) do card seguinte.
+model Pagina {
+  id          String @id @default(uuid(7)) @db.Uuid
+  documentoId String @map("documento_id") @db.Uuid
+  /// A partir de 1.
+  numero      Int
+  texto       String
+
+  documento Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, numero])
+  @@map("paginas")
 }
