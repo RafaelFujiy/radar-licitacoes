@@ -79,6 +79,9 @@ export function registrarRotaPerguntasStream(app: FastifyInstance, deps: DepsPer
             tokensEntrada = r.tokensEntrada;
             tokensSaida = r.tokensSaida;
             custoChat = r.custoMicrodolares;
+            if (!r.usoRegistrado) {
+              req.log.error({ editalId, custoMicrodolares: r.custoMicrodolares.toString() }, "uso_ia não gravado");
+            }
             limpa = limparCitacoes(interrompida ? r.texto.replace(CITACAO_ABERTA, "") : r.texto, trechos);
           }
 

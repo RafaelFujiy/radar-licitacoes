@@ -31,7 +31,12 @@ const app = buildApp({
   db,
   arquivo: { tamanhoMaxBytes: config.DOCUMENTOS_TAMANHO_MAX_BYTES, timeoutMs: config.DOCUMENTOS_TIMEOUT_MS },
   perguntas: {
-    ia: criarServicoIa({ db, modelos, tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES }),
+    ia: criarServicoIa({
+      db,
+      modelos,
+      tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES,
+      log: (nivel, msg, extra) => app.log[nivel](extra ?? {}, msg),
+    }),
     filaIndexacao,
   },
   aoFechar: async () => {

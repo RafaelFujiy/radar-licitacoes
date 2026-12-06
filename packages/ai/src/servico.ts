@@ -36,7 +36,12 @@ export interface RespostaIa {
 /** Fim de uma resposta em streaming. `interrompida`: o cliente desistiu e `texto` é só o que já tinha sido gerado. */
 export interface ResultadoStreamIa extends RespostaIa {
   interrompida: boolean;
+  /** Falso quando a gravação em `uso_ia` falhou: o custo não está no banco e `custoMicrodolares` é só o calculado. */
+  usoRegistrado: boolean;
 }
+
+/** Mesmo formato do `Logger` do worker: uma linha por evento, nível, mensagem e campos extras (nunca prompt nem chave). */
+export type LogIa = (nivel: "info" | "warn" | "error", msg: string, extra?: Record<string, unknown>) => void;
 export interface RespostaStreamIa {
   /**
    * Os pedaços de texto, em ordem. Quem consome precisa iterar até o fim (ou parar o `for await`): é no fim da
@@ -110,6 +115,8 @@ export interface OpcoesServico {
   tetoDiarioMicrodolares: number;
   /** Relógio injetável (testes de dia UTC). */
   agora?: () => Date;
+  /** Onde avisar de falha ao gravar `uso_ia`. Sem ele, o aviso não sai em lugar nenhum. */
+  log?: LogIa;
 }
 
 /**
@@ -119,6 +126,7 @@ export interface OpcoesServico {
 export function criarServicoIa(opcoes: OpcoesServico) {
   const { db, modelos, tetoDiarioMicrodolares } = opcoes;
   const agora = opcoes.agora ?? (() => new Date());
+  const log: LogIa = opcoes.log ?? (() => undefined);
   const exigir = <T>(modelo: T | undefined, nome: string): T => {
     if (!modelo) throw new Error(`Serviço de IA criado sem o modelo de ${nome}.`);
     return modelo;
@@ -234,11 +242,36 @@ export function criarServicoIa(opcoes: OpcoesServico) {
             usoReal?.entrada ?? estimarTokens(entrada.sistema.length + JSON.stringify(entrada.mensagens).length);
           const tokensSaida = usoReal?.saida ?? estimarTokens(texto.length);
           // Falha do provedor sem nenhum texto: nada foi cobrado, não há o que registrar.
-          const custoMicrodolares =
-            falha !== undefined && texto === ""
-              ? 0n
-              : await registrar("resposta", chat, tokensEntrada, tokensSaida, agora()).catch(() => 0n);
-          concluir({ texto, tokensEntrada, tokensSaida, custoMicrodolares, interrompida: interrompida && !falha });
+          let custoMicrodolares = 0n;
+          let usoRegistrado = true;
+          if (falha === undefined || texto !== "") {
+            try {
+              custoMicrodolares = await registrar("resposta", chat, tokensEntrada, tokensSaida, agora());
+            } catch (erro) {
+              // A resposta já foi entregue: não quebra o stream, mas o custo perdido não pode sumir em silêncio.
+              usoRegistrado = false;
+              custoMicrodolares = calcularCusto({
+                provedor: chat.provedor,
+                modelo: chat.nome,
+                tokensEntrada,
+                tokensSaida,
+              });
+              log("error", "falha ao gravar uso_ia", {
+                tipo: erro instanceof Error ? erro.name : typeof erro,
+                operacao: "resposta",
+                provedor: chat.provedor,
+                modelo: chat.nome,
+              });
+            }
+          }
+          concluir({
+            texto,
+            tokensEntrada,
+            tokensSaida,
+            custoMicrodolares,
+            interrompida: interrompida && !falha,
+            usoRegistrado,
+          });
         }
         if (falha !== undefined)
           throw falha instanceof Error ? falha : new Error("Falha desconhecida do provedor.", { cause: falha });

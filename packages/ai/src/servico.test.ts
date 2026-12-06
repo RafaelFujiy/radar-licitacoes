@@ -169,6 +169,38 @@ describe("serviço de IA com provedor falso", () => {
     expect(criados).toHaveLength(1);
   });
 
+  it("falha ao gravar uso_ia: o stream termina, o erro é logado sem prompt e o resultado avisa usoRegistrado = false", async () => {
+    const { db, mock } = bancoEmMemoria();
+    mock.usoIa.create.mockImplementation(() => Promise.reject(new Error("banco fora do ar")));
+    const { modelos } = criarModelosFalsos({
+      provedor: "anthropic",
+      nome: "claude-haiku-5-5",
+      pedacos: ["Vale ", "entrar."],
+      tokensEntrada: 2_000_000,
+      tokensSaida: 100_000,
+    });
+    const log = vi.fn();
+    const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000, log });
+
+    const { textos, concluida } = await ia.responderStream({
+      sistema: "segredo-do-prompt",
+      mensagens: [{ role: "user", content: "pergunta-secreta" }],
+    });
+    const recebidos: string[] = [];
+    for await (const t of textos) recebidos.push(t);
+
+    expect(recebidos).toEqual(["Vale ", "entrar."]);
+    expect(await concluida).toMatchObject({ usoRegistrado: false, texto: "Vale entrar.", custoMicrodolares: 250_000n });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith("error", "falha ao gravar uso_ia", {
+      tipo: "Error",
+      operacao: "resposta",
+      provedor: "anthropic",
+      modelo: "claude-haiku-5-5",
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/segredo|banco fora/);
+  });
+
   it("recusa o stream sem chamar o provedor quando o teto do dia foi atingido", async () => {
     const { db, mock } = bancoEmMemoria(120_000n);
     const { modelos, chat } = criarModelosFalsos();

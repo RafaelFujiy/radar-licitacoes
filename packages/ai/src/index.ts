@@ -15,6 +15,7 @@ export {
   criarModelos,
   criarServicoIa,
   type EmbeddingsIa,
+  type LogIa,
   type ModeloChat,
   type ModeloEmbedding,
   type Modelos,
