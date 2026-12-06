@@ -44,11 +44,9 @@ export function registrarRotaPerguntasStream(app: FastifyInstance, deps: DepsPer
       execute: async ({ writer }) => {
         const erro = (codigo: ErroStream) => writer.write({ type: "error", errorText: codigo });
         writer.write({ type: "start" });
-        let custoEmbedding = 0n;
         try {
           const contexto = await buscarContexto(deps, k, editalId, pergunta);
-          custoEmbedding = contexto.custoEmbedding;
-          const { trechos } = contexto;
+          const { trechos, custoEmbedding } = contexto;
 
           let limpa: RespostaLimpa;
           let tokensEntrada = 0;

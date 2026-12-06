@@ -240,7 +240,8 @@ export function criarServicoIa(opcoes: OpcoesServico) {
               : await registrar("resposta", chat, tokensEntrada, tokensSaida, agora()).catch(() => 0n);
           concluir({ texto, tokensEntrada, tokensSaida, custoMicrodolares, interrompida: interrompida && !falha });
         }
-        if (falha !== undefined) throw falha;
+        if (falha !== undefined)
+          throw falha instanceof Error ? falha : new Error("Falha desconhecida do provedor.", { cause: falha });
       }
 
       return { textos: textos(), concluida };

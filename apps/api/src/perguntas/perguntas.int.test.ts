@@ -423,9 +423,9 @@ describe("POST /editais/:id/perguntas/stream", () => {
     const leitor = res.body!.getReader();
     let recebido = "";
     while (!recebido.includes("dez dias")) {
-      const { value, done } = await leitor.read();
+      const { value, done } = (await leitor.read()) as { value?: Uint8Array; done: boolean };
       if (done) break;
-      recebido += new TextDecoder().decode(value);
+      recebido += new TextDecoder().decode(value, { stream: true });
     }
     cliente.abort(); // o usuário clicou em "parar"
     leitor.cancel().catch(() => undefined);

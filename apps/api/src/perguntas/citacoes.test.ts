@@ -16,7 +16,9 @@ describe("limparCitacoes", () => {
   it("mantém a citação de uma página que estava nos trechos e devolve o trecho dela", () => {
     const r = limparCitacoes("O prazo é de 10 dias [p. 3].", trechos);
     expect(r.texto).toBe("O prazo é de 10 dias [p. 3].");
-    expect(r.citacoes).toEqual([{ pagina: 3, chunkId: trechos[0]!.chunkId, trecho: "texto da página 3" }]);
+    expect(r.citacoes).toEqual([
+      { documentoId: trechos[0]!.documentoId, pagina: 3, chunkId: trechos[0]!.chunkId, trecho: "texto da página 3" },
+    ]);
   });
 
   it("remove a citação de página inventada do texto e da lista", () => {

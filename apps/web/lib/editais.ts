@@ -1,4 +1,9 @@
-import { ListarEditaisResponseSchema, type ListarEditaisResponse } from "@radar/shared";
+import {
+  EditalDetalheSchema,
+  ListarEditaisResponseSchema,
+  type EditalDetalhe,
+  type ListarEditaisResponse,
+} from "@radar/shared";
 import { loadWebConfig } from "./config";
 
 /** Parâmetros da URL que a página repassa à api. Tudo o que não está aqui é descartado. */
@@ -27,4 +32,13 @@ export async function buscarEditais(query: URLSearchParams): Promise<ListarEdita
   const res = await fetch(`${API_URL}/editais?${query.toString()}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`A api respondeu ${res.status} ao listar editais`);
   return ListarEditaisResponseSchema.parse(await res.json());
+}
+
+/** O edital com os documentos e o indicador de indexado. `null` quando a api responde 404 (id que não existe). */
+export async function buscarEdital(id: string): Promise<EditalDetalhe | null> {
+  const { API_URL } = loadWebConfig();
+  const res = await fetch(`${API_URL}/editais/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`A api respondeu ${res.status} ao buscar o edital`);
+  return EditalDetalheSchema.parse(await res.json());
 }

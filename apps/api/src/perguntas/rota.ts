@@ -22,7 +22,7 @@ export function registrarRotaPerguntas(app: FastifyInstance, deps: DepsPerguntas
     const { editalId, pergunta } = preparo;
 
     let limpa: RespostaLimpa;
-    let custoEmbedding = 0n;
+    let custoEmbedding: bigint;
     let tokensEntrada = 0;
     let tokensSaida = 0;
     let custoChat = 0n;

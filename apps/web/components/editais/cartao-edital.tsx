@@ -2,13 +2,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarData, formatarDataHora, formatarReais } from "@/lib/formatar";
 import type { EditalResumo } from "@radar/shared";
+import Link from "next/link";
 import { ROTULO_STATUS, VARIANTE_STATUS } from "./rotulos";
 
 export function CartaoEdital({ edital }: { edital: EditalResumo }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{edital.orgao}</CardTitle>
+        <CardTitle className="text-base">
+          <Link href={`/editais/${edital.id}`} className="hover:underline">
+            {edital.orgao}
+          </Link>
+        </CardTitle>
         <CardDescription>{edital.objeto}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
