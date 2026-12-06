@@ -4,10 +4,8 @@ import { criarClienteDb } from "@radar/db";
 import { ConfigError, FILA_INDEXACAO } from "@radar/shared";
 import { QueueEvents } from "bullmq";
 import { loadWorkerConfig } from "./config.js";
-import { criarFilas } from "./filas/filas.js";
-import { opcoesRedis } from "./filas/redis.js";
+import { criarFilas, opcoesRedis, solicitarIndexacao } from "@radar/filas";
 import { criarWorkerIndexacao } from "./indexacao/worker.js";
-import { solicitarIndexacao } from "./indexacao/solicitar.js";
 import { log } from "./log.js";
 
 /**

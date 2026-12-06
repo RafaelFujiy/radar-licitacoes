@@ -11,8 +11,8 @@ import {
   registrarAgendamentoIngestao,
   type Filas,
   type OpcoesIngestaoFila,
-} from "../filas/filas.js";
-import { opcoesRedis } from "../filas/redis.js";
+  opcoesRedis,
+} from "@radar/filas";
 import { PncpCliente } from "../pncp/cliente.js";
 import { PaginaContratacoesSchema, type Contratacao } from "../pncp/schemas.js";
 import { ingerirPeriodo, type DepsIngestao } from "./ingerir.js";
