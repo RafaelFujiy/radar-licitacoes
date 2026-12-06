@@ -24,12 +24,14 @@
     "test": "vitest run",
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
-    "seed": "tsx --conditions=source prisma/seed.ts",
+    "seed": "tsx --env-file-if-exists=../../.env --conditions=source src/executar-seed.ts",
     "studio": "prisma studio"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "7.10.1"
+    "@prisma/client": "7.10.1",
+    "@radar/shared": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",

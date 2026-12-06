@@ -20,6 +20,7 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @radar/db migrate",
+    "db:seed": "pnpm --filter @radar/db seed",
     "db:studio": "pnpm --filter @radar/db studio",
     "lint": "eslint .",
     "format": "prettier --write .",
