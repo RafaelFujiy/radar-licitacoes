@@ -35,6 +35,8 @@ Ver [`docs/como-trabalhar.md`](docs/como-trabalhar.md).
 cp .env.example .env
 pnpm install
 pnpm db:up      # Postgres (porta 5433) e Redis no Docker
+pnpm db:migrate # cria as tabelas (Prisma, packages/db)
+pnpm db:seed    # 3 editais fictícios; pode rodar de novo sem duplicar
 pnpm dev        # web :3000, api :3001, worker
 ```
 

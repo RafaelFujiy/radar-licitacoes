@@ -30,7 +30,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/config.ts"],
+    files: ["**/config.ts", "**/*.config.ts"],
     rules: { "no-restricted-properties": "off" },
   },
 
