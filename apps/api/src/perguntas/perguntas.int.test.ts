@@ -8,6 +8,7 @@ import {
   EditalIndexandoResponseSchema,
   ErroPerguntaResponseSchema,
   JOB_INDEXAR_DOCUMENTO,
+  type IndexarDocumentoJob,
   PerguntarEditalResponseSchema,
 } from "@radar/shared";
 import { RedisContainer, type StartedRedisContainer } from "@testcontainers/redis";
@@ -19,7 +20,7 @@ import { carregarPrompt, PROMPT_VERSAO } from "./prompt.js";
 
 let banco: BancoDeTeste;
 let redis: StartedRedisContainer;
-let fila: Queue;
+let fila: Queue<IndexarDocumentoJob>;
 let logs: string[];
 let app: FastifyInstance | undefined;
 
