@@ -1,17 +1,24 @@
+import { criarModeloEmbedding, criarServicoIa, loadIaConfig, type IaConfig, type ModeloEmbedding } from "@radar/ai";
 import { criarClienteDb } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import { loadWorkerConfig, type WorkerConfig } from "./config.js";
 import { criarFilas, registrarAgendamentoIngestao } from "./filas/filas.js";
 import { opcoesRedis } from "./filas/redis.js";
 import { criarWorkerDocumentos } from "./documentos/worker.js";
+import { criarWorkerIndexacao } from "./indexacao/worker.js";
 import { criarWorkerIngestao } from "./ingestao/worker.js";
 import { log } from "./log.js";
 import { criarPncpCliente } from "./pncp/fabrica.js";
 
 /** Processo do worker: sobe o consumidor da fila `ingestao`, registra o agendamento e desliga limpo. */
 let config: WorkerConfig;
+let iaConfig: IaConfig;
+let embedding: ModeloEmbedding;
 try {
   config = loadWorkerConfig();
+  iaConfig = loadIaConfig();
+  // O worker só embeda: exige a OPENAI_API_KEY, e a do chat (Anthropic) não é necessária para subir.
+  embedding = criarModeloEmbedding(iaConfig);
 } catch (err) {
   if (err instanceof ConfigError) {
     log("error", err.message);
@@ -28,10 +35,18 @@ const opcoesFila = {
   backoffMs: config.INGESTAO_BACKOFF_MS,
 };
 const db = criarClienteDb(config.DATABASE_URL);
-const filas = criarFilas(conexao, opcoesFila, {
-  tentativas: config.DOCUMENTOS_TENTATIVAS,
-  backoffMs: config.DOCUMENTOS_BACKOFF_MS,
-});
+const filas = criarFilas(
+  conexao,
+  opcoesFila,
+  {
+    tentativas: config.DOCUMENTOS_TENTATIVAS,
+    backoffMs: config.DOCUMENTOS_BACKOFF_MS,
+  },
+  {
+    tentativas: config.INDEXACAO_TENTATIVAS,
+    backoffMs: config.INDEXACAO_BACKOFF_MS,
+  },
+);
 const workerIngestao = criarWorkerIngestao(
   conexao,
   { db, pncp: criarPncpCliente(config), filaDocumentos: filas.documentos, log },
@@ -49,6 +64,25 @@ const workerDocumentos = criarWorkerDocumentos(
   { concorrencia: config.DOCUMENTOS_CONCORRENCIA },
 );
 
+const workerIndexacao = criarWorkerIndexacao(
+  conexao,
+  {
+    db,
+    ia: criarServicoIa({
+      db,
+      modelos: { embedding },
+      tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES,
+    }),
+    chunker: {
+      alvoTokens: config.INDEXACAO_CHUNK_TOKENS,
+      sobreposicaoPercentual: config.INDEXACAO_SOBREPOSICAO_PERCENTUAL,
+    },
+    loteEmbeddings: config.INDEXACAO_LOTE_EMBEDDINGS,
+    log,
+  },
+  { concorrencia: config.INDEXACAO_CONCORRENCIA },
+);
+
 await registrarAgendamentoIngestao(filas.ingestao, opcoesFila);
 log("info", `worker pronto (ingestão "${config.INGESTAO_CRON}" ${config.INGESTAO_TZ})`);
 
@@ -59,8 +93,8 @@ async function encerrar(sinal: string): Promise<void> {
   log("info", `encerrando (${sinal})`);
   try {
     // Primeiro o worker (esperam o job em andamento), depois as filas e o banco.
-    await Promise.all([workerIngestao.close(), workerDocumentos.close()]);
-    await Promise.all([filas.ingestao.close(), filas.documentos.close()]);
+    await Promise.all([workerIngestao.close(), workerDocumentos.close(), workerIndexacao.close()]);
+    await Promise.all([filas.ingestao.close(), filas.documentos.close(), filas.indexacao.close()]);
     await db.$disconnect();
     log("info", "worker encerrado");
     process.exit(0);

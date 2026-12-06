@@ -9,12 +9,15 @@
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "ingest": "tsx --env-file-if-exists=../../.env --conditions=@radar/source src/ingest.ts"
+    "ingest": "tsx --env-file-if-exists=../../.env --conditions=@radar/source src/ingest.ts",
+    "indexar": "tsx --env-file-if-exists=../../.env --conditions=@radar/source src/indexar.ts"
   },
   "dependencies": {
+    "@radar/ai": "workspace:*",
     "@radar/db": "workspace:*",
     "@radar/shared": "workspace:*",
     "bullmq": "^6.7.12",
+    "js-tiktoken": "^1.0.21",
     "undici": "^8.14.1",
     "unpdf": "^2.2.3",
     "zod": "^4.6.7"

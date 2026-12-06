@@ -1,7 +1,8 @@
+import { ConfigError } from "@radar/shared";
 import { describe, expect, it, vi } from "vitest";
 import { loadIaConfig } from "./config.js";
 import { DIMENSAO_EMBEDDING } from "./precos.js";
-import { criarModelos, criarServicoIa, type BancoIa } from "./servico.js";
+import { criarModeloChat, criarModeloEmbedding, criarModelos, criarServicoIa, type BancoIa } from "./servico.js";
 import { TetoDiarioAtingidoError } from "./teto.js";
 import { criarModelosFalsos } from "./testing.js";
 
@@ -125,6 +126,25 @@ describe("criarModelos", () => {
     );
     expect(m.chat).toMatchObject({ provedor: "ollama", nome: "qwen3:4b" });
     expect(m.embedding).toMatchObject({ provedor: "openai", nome: "text-embedding-3-small" });
+  });
+
+  it("embedding sem OPENAI_API_KEY falha com o nome da variável", () => {
+    expect(() => criarModeloEmbedding(loadIaConfig({ ANTHROPIC_API_KEY: "sk-ant-ficticia" }))).toThrow(
+      /OPENAI_API_KEY/,
+    );
+    expect(() => criarModelos(loadIaConfig({ ANTHROPIC_API_KEY: "sk-ant-ficticia" }))).toThrow(ConfigError);
+  });
+
+  it("chat anthropic sem ANTHROPIC_API_KEY falha, mas o chat local (ollama) não precisa de chave", () => {
+    expect(() => criarModeloChat(loadIaConfig({ OPENAI_API_KEY: "sk-ficticia" }))).toThrow(/ANTHROPIC_API_KEY/);
+    expect(criarModeloChat(loadIaConfig({ IA_PROVEDOR: "ollama" })).provedor).toBe("ollama");
+  });
+
+  it("só com a chave da OpenAI dá para criar o embedding e o serviço (o worker de indexação)", () => {
+    const embedding = criarModeloEmbedding(loadIaConfig({ OPENAI_API_KEY: "sk-ficticia", ANTHROPIC_API_KEY: "" }));
+    expect(embedding).toMatchObject({ provedor: "openai", nome: "text-embedding-3-small" });
+    const ia = criarServicoIa({ db: { usoIa: {} } as BancoIa, modelos: { embedding }, tetoDiarioMicrodolares: 1 });
+    return expect(ia.responder({ sistema: "s", mensagens: [] })).rejects.toThrow(/sem o modelo de chat/);
   });
 
   it("falso: exige injetar os modelos de teste", () => {

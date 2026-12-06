@@ -22,9 +22,13 @@ export {
 export {
   BaixarDocumentoJobSchema,
   FILA_DOCUMENTOS,
+  FILA_INDEXACAO,
   FILA_INGESTAO,
+  IndexarDocumentoJobSchema,
   JOB_BAIXAR_DOCUMENTO,
   JOB_BUSCAR_EDITAIS_DO_DIA,
+  JOB_INDEXAR_DOCUMENTO,
   type BaixarDocumentoJob,
+  type IndexarDocumentoJob,
 } from "./jobs.js";
 export { MotivoErroSchema, type MotivoErro } from "./documentos.js";

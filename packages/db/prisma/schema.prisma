@@ -74,6 +74,7 @@ model Documento {
 
   edital  Edital   @relation(fields: [editalId], references: [id], onDelete: Cascade)
   paginas Pagina[]
+  chunks  Chunk[]
 
   @@unique([editalId, urlOrigem])
   @@index([hashSha256])
@@ -116,4 +117,27 @@ model UsoIa {
 
   @@index([criadoEm])
   @@map("uso_ia")
+}
+
+/// Um trecho (até ~500 tokens) de uma página, com o vetor para a busca semântica e o `tsv` para a busca textual.
+/// `embedding` e `tsv` são tipos que o Prisma não conhece: o cliente não os lê nem escreve; a escrita é por
+/// `$executeRaw` e a busca por `$queryRaw`. Índices (HNSW e GIN) vivem só na migração, que é escrita à mão.
+model Chunk {
+  id          String                       @id @default(uuid(7)) @db.Uuid
+  documentoId String                       @map("documento_id") @db.Uuid
+  /// Página de onde o trecho vem (a partir de 1); um chunk nunca cruza página.
+  pagina      Int
+  /// Posição do chunk no documento, a partir de 0, estável entre reindexações.
+  ordem       Int
+  conteudo    String
+  /// Tokens exatos (cl100k_base) do conteúdo.
+  tokens      Int
+  embedding   Unsupported("vector(1536)")?
+  /// Gerada pelo Postgres: to_tsvector('portuguese', conteudo).
+  tsv         Unsupported("tsvector")? @default(dbgenerated("to_tsvector('portuguese'::regconfig, conteudo)"))
+
+  documento Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, ordem])
+  @@map("chunks")
 }

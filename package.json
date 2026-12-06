@@ -27,7 +27,8 @@
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build",
     "prepare": "lefthook install",
-    "ingest": "pnpm --filter @radar/worker ingest --"
+    "ingest": "pnpm --filter @radar/worker ingest --",
+    "indexar": "pnpm --filter @radar/worker indexar --"
   },
   "engines": {
     "node": ">=24"
