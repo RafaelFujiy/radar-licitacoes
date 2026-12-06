@@ -52,7 +52,7 @@ export class PncpCliente {
         pagina: String(pagina),
         tamanhoPagina: String(TAMANHO_PAGINA),
       });
-      const url = `${this.opcoes.consultaUrl}/v1/contratacoes/publicacao?${params}`;
+      const url = `${this.opcoes.consultaUrl}/v1/contratacoes/publicacao?${params.toString()}`;
       const resposta = await this.pedirJson(url, PaginaContratacoesSchema);
       // 204 (sem resultados) chega como corpo vazio e vira página vazia.
       if (resposta === null) return todas;
