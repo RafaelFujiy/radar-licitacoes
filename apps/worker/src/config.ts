@@ -19,6 +19,17 @@ export const WorkerConfigSchema = z.object({
   /** Tentativas do job de ingestão (a primeira execução conta) e espera base do backoff exponencial. */
   INGESTAO_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(3),
   INGESTAO_BACKOFF_MS: z.coerce.number().int().min(10).default(60_000),
+  /** Documentos: limite de tamanho (50 MB), timeout do download, limiar de PDF sem texto e paralelismo. */
+  DOCUMENTOS_TAMANHO_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(50 * 1024 * 1024),
+  DOCUMENTOS_TIMEOUT_MS: z.coerce.number().int().min(100).default(120_000),
+  DOCUMENTOS_MIN_CARACTERES_POR_PAGINA: z.coerce.number().min(0).default(100),
+  DOCUMENTOS_CONCORRENCIA: z.coerce.number().int().min(1).max(32).default(4),
+  DOCUMENTOS_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(3),
+  DOCUMENTOS_BACKOFF_MS: z.coerce.number().int().min(10).default(30_000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
