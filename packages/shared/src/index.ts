@@ -7,3 +7,15 @@ export {
   type HealthzResponse,
   type ReadyzResponse,
 } from "./health.js";
+export {
+  EditalResumoSchema,
+  LIMITE_MAXIMO,
+  LIMITE_PADRAO,
+  ListarEditaisQuerySchema,
+  ListarEditaisResponseSchema,
+  StatusProcessamentoSchema,
+  type EditalResumo,
+  type ListarEditaisQuery,
+  type ListarEditaisResponse,
+  type StatusProcessamento,
+} from "./editais.js";

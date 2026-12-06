@@ -1,3 +1,4 @@
+import { criarClienteDb } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import { buildApp } from "./app.js";
 import { loadApiConfig, type ApiConfig } from "./config.js";
@@ -15,7 +16,16 @@ try {
 }
 
 const { checks, fechar } = criarVerificacoes(config);
-const app = buildApp({ logger: { level: config.LOG_LEVEL }, checks, aoFechar: fechar });
+const db = criarClienteDb(config.DATABASE_URL);
+const app = buildApp({
+  logger: { level: config.LOG_LEVEL },
+  checks,
+  db,
+  aoFechar: async () => {
+    await fechar();
+    await db.$disconnect();
+  },
+});
 
 try {
   await app.listen({ port: config.API_PORT, host: "127.0.0.1" });
