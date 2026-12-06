@@ -18,7 +18,7 @@ Plataforma web que busca editais no PNCP, lê os PDFs com IA (RAG) e diz a uma P
 
 ## Stack
 
-TypeScript em tudo; monorepo pnpm (`apps/web` Next.js App Router + Tailwind + shadcn/ui, `apps/api` Fastify, `apps/worker` BullMQ, `packages/shared` tipos e schemas Zod). PostgreSQL 16 + pgvector, Prisma (busca vetorial em `$queryRaw`), Redis + BullMQ, unpdf, Vercel AI SDK, Vitest, Testcontainers, Playwright, Docker Compose, GitHub Actions.
+TypeScript 6.0 em tudo (ADR 0002); monorepo pnpm (`apps/web` Next.js App Router + Tailwind + shadcn/ui, `apps/api` Fastify, `apps/worker` BullMQ, `packages/shared` tipos e schemas Zod). PostgreSQL 16 + pgvector, Prisma (busca vetorial em `$queryRaw`), Redis + BullMQ, unpdf, Vercel AI SDK, Vitest, Testcontainers, Playwright, Docker Compose, GitHub Actions.
 
 ## Regras
 

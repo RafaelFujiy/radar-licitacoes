@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 /** Erro de boot: lista cada variável de ambiente faltando ou inválida. */
 export class ConfigError extends Error {

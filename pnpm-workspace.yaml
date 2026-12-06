@@ -1,5 +1,12 @@
 packages:
   - "apps/*"
   - "packages/*"
+# Scripts de instalação liberados (pnpm bloqueia por padrão).
 allowBuilds:
   esbuild: true
+  # Os ganchos são instalados pelo script "prepare", não pelo postinstall do lefthook.
+  lefthook: false
+  # Addons nativos opcionais do ssh2/protobufjs (vindos do Testcontainers): não são necessários.
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
