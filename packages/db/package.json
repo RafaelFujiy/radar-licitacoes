@@ -5,12 +5,12 @@
   "type": "module",
   "exports": {
     ".": {
-      "source": "./src/index.ts",
+      "@radar/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./testing": {
-      "source": "./src/testing.ts",
+      "@radar/source": "./src/testing.ts",
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     }
@@ -24,7 +24,7 @@
     "test": "vitest run",
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
-    "seed": "tsx --env-file-if-exists=../../.env --conditions=source src/executar-seed.ts",
+    "seed": "tsx --env-file-if-exists=../../.env --conditions=@radar/source src/executar-seed.ts",
     "studio": "prisma studio"
   },
   "dependencies": {

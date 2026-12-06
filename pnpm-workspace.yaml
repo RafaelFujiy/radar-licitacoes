@@ -15,3 +15,5 @@ allowBuilds:
   protobufjs: false
   # Acelerador nativo opcional do msgpackr (vindo do BullMQ): sem ele usa a versão em JS.
   msgpackr-extract: false
+  # Copia docs/skills do pacote `ai` para uso de agentes; não é necessário para rodar.
+  ai: false
