@@ -20,6 +20,8 @@ export {
   type Modelos,
   type OpcoesServico,
   type RespostaIa,
+  type RespostaStreamIa,
+  type ResultadoStreamIa,
   type ServicoIa,
 } from "./servico.js";
 export { TetoDiarioAtingidoError, gastoDoDia, limitesDoDiaUtc, verificarTeto, type BancoDeUso } from "./teto.js";

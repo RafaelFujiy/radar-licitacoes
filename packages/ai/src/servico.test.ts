@@ -109,6 +109,94 @@ describe("serviço de IA com provedor falso", () => {
     const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000 });
     await expect(ia.gerarEmbeddings(["x"])).rejects.toMatchObject({ code: "DIMENSAO_INVALIDA" });
   });
+
+  it("responde em streaming: pedaços em ordem e uso real gravado no fim", async () => {
+    const { db, criados } = bancoEmMemoria();
+    const { modelos } = criarModelosFalsos({
+      provedor: "anthropic",
+      nome: "claude-haiku-5-5",
+      pedacos: ["Vale ", "entrar ", "[p. 2]."],
+      tokensEntrada: 2_000_000,
+      tokensSaida: 100_000,
+    });
+    const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000 });
+
+    const { textos, concluida } = await ia.responderStream({
+      sistema: "s",
+      mensagens: [{ role: "user", content: "Vale a pena?" }],
+    });
+    const recebidos: string[] = [];
+    for await (const t of textos) recebidos.push(t);
+
+    expect(recebidos).toEqual(["Vale ", "entrar ", "[p. 2]."]);
+    expect(await concluida).toMatchObject({
+      texto: "Vale entrar [p. 2].",
+      interrompida: false,
+      tokensEntrada: 2_000_000,
+      tokensSaida: 100_000,
+      custoMicrodolares: 250_000n,
+    });
+    expect(criados).toHaveLength(1);
+    expect(criados[0]).toMatchObject({ operacao: "resposta", custoMicrodolares: 250_000n });
+  });
+
+  it("interrompido no meio: grava o que foi gerado, com tokens estimados", async () => {
+    const { db, criados } = bancoEmMemoria();
+    const controle = new AbortController();
+    const { modelos } = criarModelosFalsos({
+      provedor: "anthropic",
+      nome: "claude-haiku-5-5",
+      pedacos: ["primeiro pedaço ", "segundo pedaço"],
+      antesDoPedaco: (i) => (i === 1 ? new Promise(() => undefined) : Promise.resolve()),
+    });
+    const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000 });
+
+    const { textos, concluida } = await ia.responderStream({
+      sistema: "s",
+      mensagens: [{ role: "user", content: "oi" }],
+      sinal: controle.signal,
+    });
+    const recebidos: string[] = [];
+    for await (const t of textos) {
+      recebidos.push(t);
+      controle.abort(); // o cliente desiste depois do primeiro pedaço
+    }
+
+    expect(recebidos).toEqual(["primeiro pedaço "]);
+    const r = await concluida;
+    expect(r).toMatchObject({ texto: "primeiro pedaço ", interrompida: true, tokensSaida: 4 });
+    expect(r.custoMicrodolares).toBeGreaterThan(0n);
+    expect(criados).toHaveLength(1);
+  });
+
+  it("recusa o stream sem chamar o provedor quando o teto do dia foi atingido", async () => {
+    const { db, mock } = bancoEmMemoria(120_000n);
+    const { modelos, chat } = criarModelosFalsos();
+    const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000 });
+    await expect(
+      ia.responderStream({ sistema: "s", mensagens: [{ role: "user", content: "oi" }] }),
+    ).rejects.toBeInstanceOf(TetoDiarioAtingidoError);
+    expect(chat.doStreamCalls).toHaveLength(0);
+    expect(mock.usoIa.create).not.toHaveBeenCalled();
+  });
+
+  it("falha do provedor antes de gerar texto: o erro sobe e nada é gravado", async () => {
+    const { db, mock } = bancoEmMemoria();
+    const { modelos, chat } = criarModelosFalsos();
+    chat.doStream = () => Promise.reject(new Error("provedor fora do ar"));
+    const ia = criarServicoIa({ db, modelos, tetoDiarioMicrodolares: 120_000 });
+    const { textos, concluida } = await ia.responderStream({
+      sistema: "s",
+      mensagens: [{ role: "user", content: "oi" }],
+    });
+    await expect(
+      (async () => {
+        for await (const t of textos) void t;
+      })(),
+    ).rejects.toThrow(/provedor fora do ar/);
+    expect(await concluida).toMatchObject({ texto: "", interrompida: false, custoMicrodolares: 0n });
+    expect(mock.usoIa.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("criarModelos", () => {
