@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EditalExportado } from "./edital.js";
 
 /** Prefixo que marca a entrada de exemplo do arquivo-modelo: enquanto existir uma, o eval se recusa a rodar. */
 export const MARCA_EXEMPLO = "SUBSTITUIR";
@@ -19,7 +20,13 @@ export const PerguntaEvalSchema = z
     pergunta: z.string().min(3).max(500),
     /** A resposta correta em texto corrido. Fica no relatório para quem lê; a nota usa só os `fatosChave`. */
     respostaEsperada: z.string().min(1),
-    /** Página do edital onde a resposta está. Nula só na pergunta sem resposta. */
+    /**
+     * Nome do documento do edital onde a resposta está, exatamente como em `evals/editais/<id>.json`
+     * (`documentos[].nome`). A numeração de página recomeça em cada documento, então a página sozinha não basta.
+     * Nulo só na pergunta sem resposta.
+     */
+    documentoEsperado: z.string().min(1).nullable(),
+    /** Página dentro do `documentoEsperado` (a partir de 1). Nula só na pergunta sem resposta. */
     paginaEsperada: z.number().int().min(1).nullable(),
     /** Trechos que precisam aparecer na resposta (sem acento, sem maiúsculas, espaços normalizados). */
     fatosChave: z.array(z.string().min(1)),
@@ -30,8 +37,16 @@ export const PerguntaEvalSchema = z
     if (p.semResposta) {
       if (p.paginaEsperada !== null)
         ctx.addIssue({ code: "custom", path: ["paginaEsperada"], message: "pergunta sem resposta não tem página" });
+      if (p.documentoEsperado !== null)
+        ctx.addIssue({
+          code: "custom",
+          path: ["documentoEsperado"],
+          message: "pergunta sem resposta não tem documento",
+        });
       return;
     }
+    if (p.documentoEsperado === null)
+      ctx.addIssue({ code: "custom", path: ["documentoEsperado"], message: "informe o documento esperado" });
     if (p.paginaEsperada === null)
       ctx.addIssue({ code: "custom", path: ["paginaEsperada"], message: "informe a página esperada" });
     if (p.fatosChave.length === 0)
@@ -54,7 +69,7 @@ export const DatasetSchema = z
 export type Dataset = z.infer<typeof DatasetSchema>;
 
 const ehExemplo = (p: PerguntaEval): boolean =>
-  [p.id, p.pergunta, p.respostaEsperada, p.editalArquivo, ...p.fatosChave].some((campo) =>
+  [p.id, p.pergunta, p.respostaEsperada, p.editalArquivo, p.documentoEsperado ?? "", ...p.fatosChave].some((campo) =>
     campo.trim().toUpperCase().startsWith(MARCA_EXEMPLO),
   );
 
@@ -82,4 +97,31 @@ export function lerDataset(json: unknown): Dataset {
     );
   }
   return r.data;
+}
+
+/**
+ * Confere o dataset contra os editais exportados: o documento esperado existe no edital da pergunta
+ * (nome exato) e a página está entre 1 e o total de páginas daquele documento. Devolve um erro claro por problema.
+ */
+export function conferirContraEditais(dataset: Dataset, editais: Map<string, EditalExportado>): void {
+  const problemas: string[] = [];
+  for (const p of dataset) {
+    if (p.semResposta || p.documentoEsperado === null || p.paginaEsperada === null) continue;
+    const edital = editais.get(p.editalArquivo);
+    if (!edital) continue;
+    const doc = edital.documentos.find((d) => d.nome === p.documentoEsperado);
+    if (!doc) {
+      const nomes = edital.documentos.map((d) => `"${d.nome}"`).join(", ");
+      problemas.push(
+        `${p.id}: documentoEsperado "${p.documentoEsperado}" não existe em ${p.editalArquivo}. Documentos do edital: ${nomes}`,
+      );
+    } else if (p.paginaEsperada > doc.paginas.length) {
+      problemas.push(
+        `${p.id}: paginaEsperada ${p.paginaEsperada} fora do documento "${doc.nome}" (tem ${doc.paginas.length} páginas)`,
+      );
+    }
+  }
+  if (problemas.length > 0) {
+    throw new DatasetInvalidoError(`evals/dataset.json não bate com os editais:\n- ${problemas.join("\n- ")}`);
+  }
 }

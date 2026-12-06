@@ -7,6 +7,7 @@ const comResposta: PerguntaEval = {
   editalArquivo: "a.json",
   pergunta: "Qual o prazo de entrega?",
   respostaEsperada: "15 dias corridos",
+  documentoEsperado: "edital.pdf",
   paginaEsperada: 12,
   fatosChave: ["15 dias", "corridos"],
   semResposta: false,
@@ -14,6 +15,7 @@ const comResposta: PerguntaEval = {
 const semResposta: PerguntaEval = {
   ...comResposta,
   id: "q2",
+  documentoEsperado: null,
   paginaEsperada: null,
   fatosChave: [],
   semResposta: true,
@@ -41,33 +43,62 @@ describe("acertoResposta", () => {
 });
 
 describe("acertoPagina", () => {
-  it("acerta quando a página esperada está entre as citadas", () => {
-    expect(acertoPagina(12, [3, 12])).toBe(true);
+  const esperado = { documento: "edital.pdf", pagina: 12 };
+
+  it("acerta quando o par documento+página esperado está entre as citações", () => {
+    expect(
+      acertoPagina(esperado, [
+        { documento: "edital.pdf", pagina: 3 },
+        { documento: "edital.pdf", pagina: 12 },
+      ]),
+    ).toBe(true);
   });
-  it("erra quando não foi citada ou não há citação", () => {
-    expect(acertoPagina(12, [3, 4])).toBe(false);
-    expect(acertoPagina(12, [])).toBe(false);
+
+  it("página certa em documento errado é erro", () => {
+    expect(acertoPagina(esperado, [{ documento: "anexo.pdf", pagina: 12 }])).toBe(false);
+  });
+
+  it("documento certo em página errada, ou sem citação, é erro", () => {
+    expect(acertoPagina(esperado, [{ documento: "edital.pdf", pagina: 3 }])).toBe(false);
+    expect(acertoPagina(esperado, [])).toBe(false);
   });
 });
 
 describe("avaliar", () => {
   it("pergunta com resposta: certa só se todos os fatos aparecem; a página é medida à parte", () => {
-    const a = avaliar(comResposta, { resposta: "15 dias corridos [p. 7]", paginasCitadas: [7], recusou: false });
+    const a = avaliar(comResposta, {
+      resposta: "15 dias corridos [p. 7]",
+      citacoes: [{ documento: "edital.pdf", pagina: 7 }],
+      recusou: false,
+    });
     expect(a).toMatchObject({ certa: true, acertoResposta: true, acertoPagina: false, recusaCorreta: null });
   });
 
+  it("página certa em outro documento não conta como acerto de página", () => {
+    const a = avaliar(comResposta, {
+      resposta: "15 dias corridos",
+      citacoes: [{ documento: "anexo.pdf", pagina: 12 }],
+      recusou: false,
+    });
+    expect(a).toMatchObject({ certa: true, acertoPagina: false });
+  });
+
   it("recusar uma pergunta que tinha resposta é erro", () => {
-    const a = avaliar(comResposta, { resposta: "não encontrei no edital", paginasCitadas: [], recusou: true });
+    const a = avaliar(comResposta, { resposta: "não encontrei no edital", citacoes: [], recusou: true });
     expect(a.certa).toBe(false);
   });
 
   it("pergunta sem resposta: a recusa conta como acerto", () => {
-    const a = avaliar(semResposta, { resposta: "não encontrei no edital", paginasCitadas: [], recusou: true });
+    const a = avaliar(semResposta, { resposta: "não encontrei no edital", citacoes: [], recusou: true });
     expect(a).toMatchObject({ certa: true, recusaCorreta: true, acertoResposta: null, acertoPagina: null });
   });
 
   it("pergunta sem resposta: inventar uma resposta é erro", () => {
-    const a = avaliar(semResposta, { resposta: "É de 30 dias [p. 2]", paginasCitadas: [2], recusou: false });
+    const a = avaliar(semResposta, {
+      resposta: "É de 30 dias [p. 2]",
+      citacoes: [{ documento: "edital.pdf", pagina: 2 }],
+      recusou: false,
+    });
     expect(a).toMatchObject({ certa: false, recusaCorreta: false });
   });
 });
@@ -75,10 +106,17 @@ describe("avaliar", () => {
 describe("resumir", () => {
   it("calcula a nota (recusa correta incluída) e as médias por pergunta", () => {
     const avaliacoes = [
-      avaliar(comResposta, { resposta: "15 dias corridos", paginasCitadas: [12], recusou: false }),
-      avaliar({ ...comResposta, id: "q3" }, { resposta: "10 dias", paginasCitadas: [1], recusou: false }),
-      avaliar(semResposta, { resposta: "não encontrei no edital", paginasCitadas: [], recusou: true }),
-      avaliar({ ...semResposta, id: "q4" }, { resposta: "inventei", paginasCitadas: [], recusou: false }),
+      avaliar(comResposta, {
+        resposta: "15 dias corridos",
+        citacoes: [{ documento: "edital.pdf", pagina: 12 }],
+        recusou: false,
+      }),
+      avaliar(
+        { ...comResposta, id: "q3" },
+        { resposta: "10 dias", citacoes: [{ documento: "edital.pdf", pagina: 1 }], recusou: false },
+      ),
+      avaliar(semResposta, { resposta: "não encontrei no edital", citacoes: [], recusou: true }),
+      avaliar({ ...semResposta, id: "q4" }, { resposta: "inventei", citacoes: [], recusou: false }),
     ];
     const medidas = [
       { custoMicrodolares: 1000, latenciaMs: 2000 },
@@ -99,7 +137,13 @@ describe("resumir", () => {
 
   it("devolve nulo nas frações que não têm perguntas para medir", () => {
     const r = resumir(
-      [avaliar(comResposta, { resposta: "15 dias corridos", paginasCitadas: [12], recusou: false })],
+      [
+        avaliar(comResposta, {
+          resposta: "15 dias corridos",
+          citacoes: [{ documento: "edital.pdf", pagina: 12 }],
+          recusou: false,
+        }),
+      ],
       [{ custoMicrodolares: 10, latenciaMs: 10 }],
     );
     expect(r.recusaCorreta).toBeNull();

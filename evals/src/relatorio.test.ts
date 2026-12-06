@@ -10,7 +10,7 @@ const pergunta = (id: string, certa: boolean): PerguntaResultado => ({
   acertoPagina: certa,
   recusaCorreta: null,
   resposta: certa ? "ok [p. 1]" : "errei",
-  paginasCitadas: certa ? [1] : [],
+  citacoes: certa ? [{ documento: "edital.pdf", pagina: 1 }] : [],
   custoMicrodolares: 1000,
   latenciaMs: 2000,
 });
@@ -39,6 +39,7 @@ const dataset: PerguntaEval[] = [1, 2].map((i) => ({
   editalArquivo: "a.json",
   pergunta: `Pergunta ${i}?`,
   respostaEsperada: "esperada",
+  documentoEsperado: "edital.pdf",
   paginaEsperada: 1,
   fatosChave: ["esperada"],
   semResposta: false,
@@ -66,6 +67,8 @@ describe("montarRelatorio", () => {
     expect(md).toContain("50.0%");
     expect(md).toContain("| `q1` | ✅");
     expect(md).toContain("### `q2`");
+    expect(md).toContain("**Esperado em:** edital.pdf, p. 1");
+    expect(md).toContain("**Citado:** nenhuma citação");
     expect(md).toContain("Sem `ultimo.json`");
   });
 

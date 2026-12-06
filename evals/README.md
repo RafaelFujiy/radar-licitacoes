@@ -16,13 +16,13 @@ Todo custo vai para `uso_ia` (do banco descartável), com o teto diário ligado 
 
 ## Como a nota é calculada
 
-| Métrica                | Regra                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Acerto da resposta** | Todos os `fatosChave` aparecem na resposta, comparando sem acento, sem maiúsculas e com espaços normalizados.                        |
-| **Acerto de página**   | A `paginaEsperada` está entre as páginas citadas (`[p. N]`) na resposta. Medido à parte; **não** entra na nota.                      |
-| **Recusa correta**     | Na pergunta `semResposta`, a resposta é "não encontrei no edital" (o mesmo sinal que a rota usa: `ehNaoEncontrei`).                  |
-| **Nota**               | Porcentagem de perguntas certas. Pergunta com resposta é certa se acertou a resposta; pergunta sem resposta é certa se houve recusa. |
-| **Custo e latência**   | Médias por pergunta (embedding da pergunta + chat; a latência cobre busca e resposta). A indexação dos editais aparece à parte.      |
+| Métrica                | Regra                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Acerto da resposta** | Todos os `fatosChave` aparecem na resposta, comparando sem acento, sem maiúsculas e com espaços normalizados.                                                                        |
+| **Acerto de página**   | O par `documentoEsperado` + `paginaEsperada` está entre os pares documento+página citados (`[p. N]`). Página certa em outro documento é erro. Medido à parte; **não** entra na nota. |
+| **Recusa correta**     | Na pergunta `semResposta`, a resposta é "não encontrei no edital" (o mesmo sinal que a rota usa: `ehNaoEncontrei`).                                                                  |
+| **Nota**               | Porcentagem de perguntas certas. Pergunta com resposta é certa se acertou a resposta; pergunta sem resposta é certa se houve recusa.                                                 |
+| **Custo e latência**   | Médias por pergunta (embedding da pergunta + chat; a latência cobre busca e resposta). A indexação dos editais aparece à parte.                                                      |
 
 Não há LLM como juiz: a nota é determinística. Limiar: **80%** (`LIMIAR_NOTA` em `src/metricas.ts`).
 
@@ -30,17 +30,18 @@ Não há LLM como juiz: a nota é determinística. Limiar: **80%** (`LIMIAR_NOTA
 
 O arquivo é uma lista. O PR entrega **uma entrada de exemplo marcada `SUBSTITUIR`**; apague-a e escreva as suas. Enquanto houver qualquer entrada com `SUBSTITUIR`, o eval **se recusa a rodar**.
 
-| Campo              | O que é                                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | Nome curto e único da pergunta (ex.: `prazo-entrega`). Aparece no relatório.                                                                  |
-| `editalArquivo`    | Arquivo em `evals/editais/` com o texto do edital (ex.: `01a24938-....json`). Só o nome, sem pasta.                                           |
-| `pergunta`         | A pergunta como um fornecedor faria (3 a 500 caracteres).                                                                                     |
-| `respostaEsperada` | A resposta correta em texto corrido. Serve para quem lê o relatório; a nota usa só os `fatosChave`.                                           |
-| `paginaEsperada`   | Número da página do edital em que a resposta está (a partir de 1). `null` só na pergunta sem resposta.                                        |
-| `fatosChave`       | Lista de trechos que a resposta precisa conter, ex.: `["15 dias", "corridos"]`. Escolha fatos curtos e que não dependam do jeito de escrever. |
-| `semResposta`      | `true` se o edital **não** responde. O certo é a IA dizer "não encontrei no edital". Nesse caso `paginaEsperada` é `null`.                    |
+| Campo               | O que é                                                                                                                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | Nome curto e único da pergunta (ex.: `prazo-entrega`). Aparece no relatório.                                                                                                                                                                                    |
+| `editalArquivo`     | Arquivo em `evals/editais/` com o texto do edital (ex.: `01a24938-....json`). Só o nome, sem pasta.                                                                                                                                                             |
+| `pergunta`          | A pergunta como um fornecedor faria (3 a 500 caracteres).                                                                                                                                                                                                       |
+| `respostaEsperada`  | A resposta correta em texto corrido. Serve para quem lê o relatório; a nota usa só os `fatosChave`.                                                                                                                                                             |
+| `documentoEsperado` | Nome do documento onde a resposta está, **exatamente** como em `documentos[].nome` do arquivo em `evals/editais/`. A numeração de página recomeça em cada documento, então o par documento+página é que identifica o lugar. `null` só na pergunta sem resposta. |
+| `paginaEsperada`    | Número da página **dentro desse documento** (a partir de 1). `null` só na pergunta sem resposta.                                                                                                                                                                |
+| `fatosChave`        | Lista de trechos que a resposta precisa conter, ex.: `["15 dias", "corridos"]`. Escolha fatos curtos e que não dependam do jeito de escrever.                                                                                                                   |
+| `semResposta`       | `true` se o edital **não** responde. O certo é a IA dizer "não encontrei no edital". Nesse caso `paginaEsperada` é `null`.                                                                                                                                      |
 
-Regras conferidas pelo schema Zod (`src/dataset.ts`): `id` único; pergunta com resposta exige `paginaEsperada` e ao menos um fato-chave; pergunta sem resposta não tem página. O card pede 10 perguntas em 2 ou 3 editais, uma delas sem resposta no edital.
+Regras conferidas pelo schema Zod (`src/dataset.ts`): `id` único; pergunta com resposta exige `documentoEsperado`, `paginaEsperada` e ao menos um fato-chave; pergunta sem resposta não tem documento nem página. Ao rodar, o eval também confere contra os editais exportados que o documento existe (nome exato) e que a página está entre 1 e o total de páginas dele, com uma mensagem que lista os documentos do edital. O card pede 10 perguntas em 2 ou 3 editais, uma delas sem resposta no edital.
 
 ```json
 {
@@ -48,6 +49,7 @@ Regras conferidas pelo schema Zod (`src/dataset.ts`): `id` único; pergunta com 
   "editalArquivo": "<id-do-edital>.json",
   "pergunta": "...",
   "respostaEsperada": "...",
+  "documentoEsperado": "<nome do documento, como em documentos[].nome>",
   "paginaEsperada": 12,
   "fatosChave": ["..."],
   "semResposta": false

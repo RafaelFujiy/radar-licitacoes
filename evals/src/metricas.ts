@@ -12,15 +12,21 @@ export function acertoResposta(resposta: string, fatosChave: string[]): boolean 
   return fatosChave.every((fato) => alvo.includes(normalizar(fato)));
 }
 
-/** A página esperada está entre as páginas citadas pela resposta? */
-export function acertoPagina(paginaEsperada: number, paginasCitadas: number[]): boolean {
-  return paginasCitadas.includes(paginaEsperada);
+/** Uma página de um documento (a numeração recomeça em cada documento, então o par é que identifica o lugar). */
+export interface LocalNoEdital {
+  documento: string;
+  pagina: number;
+}
+
+/** Algum par documento+página citado bate com o par esperado? Página certa em outro documento é erro. */
+export function acertoPagina(esperado: LocalNoEdital, citados: LocalNoEdital[]): boolean {
+  return citados.some((c) => c.documento === esperado.documento && c.pagina === esperado.pagina);
 }
 
 /** O que a rota devolveu para uma pergunta, já reduzido ao que a nota usa. */
 export interface SaidaDaRota {
   resposta: string;
-  paginasCitadas: number[];
+  citacoes: LocalNoEdital[];
   /** A rota seguiu o caminho de "não encontrei no edital" (`ehNaoEncontrei` sobre a resposta já limpa). */
   recusou: boolean;
 }
@@ -29,7 +35,7 @@ export interface Avaliacao {
   id: string;
   /** Pergunta com resposta: todos os fatos-chave apareceram. `null` na pergunta sem resposta. */
   acertoResposta: boolean | null;
-  /** Pergunta com resposta: a página esperada foi citada. `null` na pergunta sem resposta. */
+  /** Pergunta com resposta: o par documento+página esperado foi citado. `null` na pergunta sem resposta. */
   acertoPagina: boolean | null;
   /** Pergunta sem resposta: a IA recusou. `null` nas demais. */
   recusaCorreta: boolean | null;
@@ -51,7 +57,10 @@ export function avaliar(pergunta: PerguntaEval, saida: SaidaDaRota): Avaliacao {
   return {
     id: pergunta.id,
     acertoResposta: resposta,
-    acertoPagina: pergunta.paginaEsperada === null ? null : acertoPagina(pergunta.paginaEsperada, saida.paginasCitadas),
+    acertoPagina:
+      pergunta.paginaEsperada === null || pergunta.documentoEsperado === null
+        ? null
+        : acertoPagina({ documento: pergunta.documentoEsperado, pagina: pergunta.paginaEsperada }, saida.citacoes),
     recusaCorreta: null,
     certa: resposta,
   };

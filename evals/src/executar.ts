@@ -40,6 +40,8 @@ export async function executarEval({ dataset, editais, ia: iaConfig, log }: Entr
 
     const arquivosUsados = [...new Set(dataset.map((p) => p.editalArquivo))];
     const editalIdPorArquivo = new Map<string, string>();
+    /** id do documento no banco descartável → nome em `evals/editais/`: as citações trazem o id. */
+    const nomeDoDocumento = new Map<string, string>();
     let custoIndexacao = 0n;
     for (const arquivo of arquivosUsados) {
       const edital = editais.get(arquivo);
@@ -70,6 +72,7 @@ export async function executarEval({ dataset, editais, ia: iaConfig, log }: Entr
           },
           select: { id: true },
         });
+        nomeDoDocumento.set(doc.id, documento.nome);
         log(`indexando ${arquivo} / ${documento.nome} (${documento.paginas.length} páginas)...`);
         const r = await indexarDocumento(doc.id, {
           db,
@@ -95,10 +98,13 @@ export async function executarEval({ dataset, editais, ia: iaConfig, log }: Entr
       const inicio = performance.now();
       const gerada = await gerarResposta({ db, ia }, prompt, K_PADRAO, editalId, p.pergunta);
       const latenciaMs = Math.round(performance.now() - inicio);
-      const paginasCitadas = gerada.limpa.citacoes.map((c) => c.pagina);
+      const citacoes = gerada.limpa.citacoes.map((c) => ({
+        documento: nomeDoDocumento.get(c.documentoId) ?? c.documentoId,
+        pagina: c.pagina,
+      }));
       const avaliacao = avaliar(p, {
         resposta: gerada.limpa.texto,
-        paginasCitadas,
+        citacoes,
         recusou: ehNaoEncontrei(gerada.limpa.texto),
       });
       const custoMicrodolares = Number(gerada.custoEmbedding + gerada.custoChat);
@@ -107,7 +113,7 @@ export async function executarEval({ dataset, editais, ia: iaConfig, log }: Entr
       perguntas.push({
         ...avaliacao,
         resposta: gerada.limpa.texto,
-        paginasCitadas,
+        citacoes,
         custoMicrodolares,
         latenciaMs,
       });

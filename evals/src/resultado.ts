@@ -7,7 +7,7 @@ const PerguntaResultadoSchema = z.object({
   acertoPagina: z.boolean().nullable(),
   recusaCorreta: z.boolean().nullable(),
   resposta: z.string(),
-  paginasCitadas: z.array(z.number().int()),
+  citacoes: z.array(z.object({ documento: z.string(), pagina: z.number().int() })),
   custoMicrodolares: z.number().int(),
   latenciaMs: z.number().int(),
 });

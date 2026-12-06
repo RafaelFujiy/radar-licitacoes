@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { ConfigError } from "@radar/shared";
 import { loadIaConfigDoEval } from "./config.js";
-import { DatasetInvalidoError, lerDataset } from "./dataset.js";
+import { conferirContraEditais, DatasetInvalidoError, lerDataset } from "./dataset.js";
 import { EditalExportadoSchema, type EditalExportado } from "./edital.js";
 import { executarEval } from "./executar.js";
 import { LIMIAR_NOTA, passouNoLimiar } from "./metricas.js";
@@ -54,6 +54,8 @@ async function main(): Promise<number> {
       throw erro;
     }
   }
+
+  conferirContraEditais(dataset, editais);
 
   const anterior = await lerAnterior();
   const resultado = await executarEval({ dataset, editais, ia, log: (m) => console.info(m) });

@@ -4,6 +4,7 @@
     "editalArquivo": "SUBSTITUIR-id-do-edital.json",
     "pergunta": "SUBSTITUIR: a pergunta que um fornecedor faria a este edital",
     "respostaEsperada": "SUBSTITUIR: a resposta correta, em texto corrido",
+    "documentoEsperado": "SUBSTITUIR: nome do documento, igual a documentos[].nome do edital exportado",
     "paginaEsperada": 1,
     "fatosChave": ["SUBSTITUIR: um trecho que a resposta precisa conter"],
     "semResposta": false

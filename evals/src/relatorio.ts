@@ -133,9 +133,12 @@ export function montarRelatorio({ resultado, anterior, dataset, limiar }: Entrad
         L.push(`- **Pergunta:** ${ref.pergunta}`);
         L.push(`- **Esperado:** ${ref.semResposta ? "não encontrei no edital" : ref.respostaEsperada}`);
         if (!ref.semResposta) L.push(`- **Fatos-chave:** ${ref.fatosChave.map((f) => `\`${f}\``).join(", ")}`);
-        if (ref.paginaEsperada !== null) L.push(`- **Página esperada:** ${ref.paginaEsperada}`);
+        if (ref.paginaEsperada !== null)
+          L.push(`- **Esperado em:** ${ref.documentoEsperado ?? "?"}, p. ${ref.paginaEsperada}`);
       }
-      L.push(`- **Páginas citadas:** ${p.paginasCitadas.length === 0 ? "nenhuma" : p.paginasCitadas.join(", ")}`);
+      L.push(
+        `- **Citado:** ${p.citacoes.length === 0 ? "nenhuma citação" : p.citacoes.map((c) => `${c.documento}, p. ${c.pagina}`).join("; ")}`,
+      );
       L.push(`- **Resposta da IA:** ${p.resposta.replace(/\s+/g, " ")}`, "");
     }
   }
