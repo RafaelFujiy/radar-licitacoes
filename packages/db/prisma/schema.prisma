@@ -54,6 +54,7 @@ model Edital {
   atualizadoEm          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   documentos Documento[]
+  perguntas  Pergunta[]
 
   @@map("editais")
 }
@@ -110,6 +111,7 @@ model UsoIa {
   operacao          OperacaoIa
   provedor          String
   modelo            String
+  /// Tokens do chat (a resposta); o embedding da pergunta só entra no custo.
   tokensEntrada     Int        @map("tokens_entrada")
   tokensSaida       Int        @map("tokens_saida")
   /// Custo em micro-dólares (1 US$ = 1.000.000), inteiro; nunca float.
@@ -140,4 +142,27 @@ model Chunk {
 
   @@unique([documentoId, ordem])
   @@map("chunks")
+}
+
+/// Uma pergunta feita sobre um edital e a resposta que a IA deu. Guarda a conversa para o histórico e a auditoria.
+model Pergunta {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  editalId         String   @map("edital_id") @db.Uuid
+  pergunta         String
+  resposta         String
+  /// Lista de `{ pagina, chunkId, trecho }`: só páginas que estavam nos trechos entregues ao modelo.
+  citacoes         Json
+  /// Tokens do chat (a resposta); o embedding da pergunta só entra no custo.
+  tokensEntrada    Int      @map("tokens_entrada")
+  tokensSaida      Int      @map("tokens_saida")
+  /// Custo da pergunta em micro-dólares: embedding da pergunta mais a resposta do chat.
+  custoMicrodolares BigInt  @map("custo_microdolares")
+  /// Versão do prompt de sistema usada (ex.: "v1"), para comparar respostas entre versões.
+  promptVersao     String   @map("prompt_versao")
+  criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  edital Edital @relation(fields: [editalId], references: [id], onDelete: Cascade)
+
+  @@index([editalId, criadoEm])
+  @@map("perguntas")
 }
