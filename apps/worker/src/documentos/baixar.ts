@@ -3,18 +3,12 @@ import { createWriteStream } from "node:fs";
 import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Readable, Transform } from "node:stream";
+import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import type { FetchFn } from "../pncp/cliente.js";
+import { abrirDownload, ArquivoGrandeDemaisError, type OpcoesDownload } from "@radar/shared/download";
 import { DocumentoInvalidoError, DownloadFalhouError } from "./erros.js";
 
-export interface OpcoesDownload {
-  tamanhoMaxBytes: number;
-  timeoutMs: number;
-  /** Injetável para teste (servidor de arquivos falso). */
-  fetchFn?: FetchFn;
-}
+export type { OpcoesDownload };
 
 export interface ArquivoBaixado {
   /** Caminho do arquivo temporário; só existe durante o callback de `comArquivoBaixado`. */
@@ -50,48 +44,25 @@ export async function comArquivoBaixado<T>(
 }
 
 async function baixar(url: string, caminho: string, opcoes: OpcoesDownload): Promise<ArquivoBaixado> {
-  const fetchFn = opcoes.fetchFn ?? ((u, init) => fetch(u, init));
-  const sinal = AbortSignal.timeout(opcoes.timeoutMs);
   const hash = createHash("sha256");
   let bytes = 0;
   try {
-    const resposta = await fetchFn(url, { signal: sinal });
-    if (!resposta.ok) {
-      await resposta.body?.cancel();
-      throw new DownloadFalhouError(url, `HTTP ${resposta.status}`);
-    }
-    if (!resposta.body) throw new DownloadFalhouError(url, "resposta sem corpo");
-    const declarado = Number(resposta.headers.get("content-length"));
-    if (declarado > opcoes.tamanhoMaxBytes) {
-      await resposta.body.cancel();
-      throw excedeLimite(url, opcoes.tamanhoMaxBytes);
-    }
-    const contador = new Transform({
+    const corpo = await abrirDownload(url, opcoes);
+    const somar = new Transform({
       transform(pedaco: Buffer, _enc, cb) {
         bytes += pedaco.length;
-        if (bytes > opcoes.tamanhoMaxBytes) return cb(excedeLimite(url, opcoes.tamanhoMaxBytes));
         hash.update(pedaco);
         cb(null, pedaco);
       },
     });
-    await pipeline(
-      Readable.fromWeb(resposta.body as WebReadableStream<Uint8Array>),
-      contador,
-      createWriteStream(caminho),
-      { signal: sinal },
-    );
+    await pipeline(corpo, somar, createWriteStream(caminho));
     return { caminho, sha256: hash.digest("hex"), bytes };
   } catch (erro) {
+    // Passou do limite: arquivo inválido, repetir não adianta. O resto (rede, timeout, HTTP) é transitório.
+    if (erro instanceof ArquivoGrandeDemaisError) throw new DocumentoInvalidoError("DOWNLOAD_FALHOU", erro.message);
     if (erro instanceof DocumentoInvalidoError || erro instanceof DownloadFalhouError) throw erro;
     throw new DownloadFalhouError(url, erro instanceof Error ? erro.message : String(erro), erro);
   }
-}
-
-function excedeLimite(url: string, limite: number): DocumentoInvalidoError {
-  return new DocumentoInvalidoError(
-    "DOWNLOAD_FALHOU",
-    `Arquivo acima do limite de ${limite} bytes em ${url}; download abortado`,
-  );
 }
 
 async function exigirPdf(caminho: string): Promise<void> {

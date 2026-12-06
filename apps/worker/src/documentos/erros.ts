@@ -12,14 +12,5 @@ export class DocumentoInvalidoError extends Error {
   }
 }
 
-/** Falha de rede, timeout ou HTTP diferente de 2xx: pode passar sozinha, então o BullMQ tenta de novo. */
-export class DownloadFalhouError extends Error {
-  override readonly name = "DownloadFalhouError";
-  constructor(
-    readonly url: string,
-    mensagem: string,
-    cause?: unknown,
-  ) {
-    super(`Download falhou em ${url}: ${mensagem}`, cause === undefined ? undefined : { cause });
-  }
-}
+// A falha de download é a mesma da api (que também baixa o PDF): mora em `@radar/shared/download`.
+export { DownloadFalhouError } from "@radar/shared/download";

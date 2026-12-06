@@ -8,6 +8,11 @@
       "@radar/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./download": {
+      "@radar/source": "./src/download.ts",
+      "types": "./dist/download.d.ts",
+      "default": "./dist/download.js"
     }
   },
   "scripts": {
