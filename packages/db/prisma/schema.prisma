@@ -93,3 +93,27 @@ model Pagina {
   @@unique([documentoId, numero])
   @@map("paginas")
 }
+
+/// Que tipo de chamada ao provedor de IA gerou o gasto.
+enum OperacaoIa {
+  embedding
+  resposta
+
+  @@map("operacao_ia")
+}
+
+/// Uma chamada ao provedor de IA: tokens reais do `usage` e o custo calculado. Base do teto diário.
+model UsoIa {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  criadoEm          DateTime   @default(now()) @map("criado_em") @db.Timestamptz(6)
+  operacao          OperacaoIa
+  provedor          String
+  modelo            String
+  tokensEntrada     Int        @map("tokens_entrada")
+  tokensSaida       Int        @map("tokens_saida")
+  /// Custo em micro-dólares (1 US$ = 1.000.000), inteiro; nunca float.
+  custoMicrodolares BigInt     @map("custo_microdolares")
+
+  @@index([criadoEm])
+  @@map("uso_ia")
+}
