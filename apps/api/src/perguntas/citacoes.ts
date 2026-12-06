@@ -4,6 +4,7 @@ import type { TrechoEncontrado } from "@radar/shared";
 export const NAO_ENCONTREI = "não encontrei no edital";
 
 export interface CitacaoExtraida {
+  documentoId: string;
   pagina: number;
   chunkId: string;
   trecho: string;
@@ -68,7 +69,12 @@ export function limparCitacoes(texto: string, trechos: TrechoEncontrado[]): Resp
     for (const pagina of validas) {
       const trecho = porPagina.get(pagina);
       if (trecho && !citacoes.has(pagina))
-        citacoes.set(pagina, { pagina, chunkId: trecho.chunkId, trecho: trecho.conteudo });
+        citacoes.set(pagina, {
+          documentoId: trecho.documentoId,
+          pagina,
+          chunkId: trecho.chunkId,
+          trecho: trecho.conteudo,
+        });
     }
     if (validas.length === 0) return "";
     return validas.length === 1 ? `[p. ${validas[0]}]` : `[pp. ${validas.join(", ")}]`;

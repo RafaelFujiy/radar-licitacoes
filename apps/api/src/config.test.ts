@@ -8,7 +8,14 @@ const valido = {
 
 describe("configuração da api", () => {
   it("aceita o .env.example e aplica os padrões", () => {
-    expect(loadApiConfig(valido)).toEqual({ ...valido, API_PORT: 3001, LOG_LEVEL: "info" });
+    expect(loadApiConfig(valido)).toEqual({
+      ...valido,
+      API_PORT: 3001,
+      LOG_LEVEL: "info",
+      // O download do PDF usa os mesmos limites do worker: 50 MB e 2 minutos.
+      DOCUMENTOS_TAMANHO_MAX_BYTES: 50 * 1024 * 1024,
+      DOCUMENTOS_TIMEOUT_MS: 120_000,
+    });
   });
 
   it("recusa subir sem DATABASE_URL", () => {

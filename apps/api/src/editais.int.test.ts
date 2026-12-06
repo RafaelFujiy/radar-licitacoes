@@ -1,6 +1,6 @@
 import { iniciarBancoDeTeste, type BancoDeTeste } from "@radar/db/testing";
 import type { Prisma } from "@radar/db";
-import { ListarEditaisResponseSchema, type ListarEditaisResponse } from "@radar/shared";
+import { EditalDetalheSchema, ListarEditaisResponseSchema, type ListarEditaisResponse } from "@radar/shared";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "./app.js";
@@ -161,5 +161,62 @@ describe("GET /editais", () => {
 
   it("aceita o limite máximo", async () => {
     expect((await app.inject({ method: "GET", url: "/editais?limite=100" })).statusCode).toBe(200);
+  });
+});
+
+describe("GET /editais/:id", () => {
+  async function criar(
+    n: number,
+    documentos: { nome: string; status: "extraido" | "erro"; motivoErro?: "PDF_SEM_TEXTO" }[],
+  ) {
+    return banco.db.edital.create({
+      data: {
+        ...edital(100 + n),
+        documentos: {
+          create: documentos.map((d, i) => ({ urlOrigem: `https://arquivos.test/${n}-${i}.pdf`, ...d })),
+        },
+      },
+      include: { documentos: true },
+    });
+  }
+
+  it("devolve o edital, os documentos com status e motivo, e indexado = false sem trechos", async () => {
+    const criado = await criar(1, [
+      { nome: "edital.pdf", status: "extraido" },
+      { nome: "anexo.pdf", status: "erro", motivoErro: "PDF_SEM_TEXTO" },
+    ]);
+
+    const res = await app.inject({ method: "GET", url: `/editais/${criado.id}` });
+
+    expect(res.statusCode).toBe(200);
+    const corpo = EditalDetalheSchema.parse(res.json());
+    expect(corpo).toMatchObject({
+      id: criado.id,
+      orgao: "Órgão 101",
+      linkOrigem: "https://exemplo.invalid/101",
+      indexado: false,
+    });
+    expect(corpo.documentos.map((d) => [d.nome, d.status, d.motivoErro])).toEqual([
+      ["edital.pdf", "extraido", null],
+      ["anexo.pdf", "erro", "PDF_SEM_TEXTO"],
+    ]);
+  });
+
+  it("marca indexado = true quando há ao menos um trecho", async () => {
+    const criado = await criar(2, [{ nome: "edital.pdf", status: "extraido" }]);
+    await banco.db.$executeRaw`
+      INSERT INTO chunks (id, documento_id, pagina, ordem, conteudo, tokens)
+      VALUES (gen_random_uuid(), ${criado.documentos[0]!.id}::uuid, 1, 0, 'texto', 1)`;
+
+    const corpo = EditalDetalheSchema.parse((await app.inject({ method: "GET", url: `/editais/${criado.id}` })).json());
+
+    expect(corpo.indexado).toBe(true);
+  });
+
+  it.each([
+    ["inexistente", "019b0000-0000-7000-8000-000000000000"],
+    ["que não é UUID", "abc"],
+  ])("responde 404 para id %s", async (_nome, id) => {
+    expect((await app.inject({ method: "GET", url: `/editais/${id}` })).statusCode).toBe(404);
   });
 });

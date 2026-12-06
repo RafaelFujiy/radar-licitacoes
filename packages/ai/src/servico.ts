@@ -1,6 +1,6 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import { embedMany, generateText, type EmbeddingModel, type LanguageModel, type ModelMessage } from "ai";
+import { embedMany, generateText, streamText, type EmbeddingModel, type LanguageModel, type ModelMessage } from "ai";
 import type { PrismaClient } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import type { IaConfig } from "./config.js";
@@ -32,6 +32,24 @@ export interface RespostaIa {
   tokensEntrada: number;
   tokensSaida: number;
   custoMicrodolares: bigint;
+}
+/** Fim de uma resposta em streaming. `interrompida`: o cliente desistiu e `texto` é só o que já tinha sido gerado. */
+export interface ResultadoStreamIa extends RespostaIa {
+  interrompida: boolean;
+  /** Falso quando a gravação em `uso_ia` falhou: o custo não está no banco e `custoMicrodolares` é só o calculado. */
+  usoRegistrado: boolean;
+}
+
+/** Mesmo formato do `Logger` do worker: uma linha por evento, nível, mensagem e campos extras (nunca prompt nem chave). */
+export type LogIa = (nivel: "info" | "warn" | "error", msg: string, extra?: Record<string, unknown>) => void;
+export interface RespostaStreamIa {
+  /**
+   * Os pedaços de texto, em ordem. Quem consome precisa iterar até o fim (ou parar o `for await`): é no fim da
+   * iteração que o uso é gravado em `uso_ia`. Lança o erro do provedor se ele falhar no meio.
+   */
+  textos: AsyncIterable<string>;
+  /** Resolve quando o stream acaba (ou é interrompido), já com o uso gravado. Nunca rejeita. */
+  concluida: Promise<ResultadoStreamIa>;
 }
 export interface EmbeddingsIa {
   vetores: number[][];
@@ -85,6 +103,11 @@ export function criarModelos(config: IaConfig): Modelos {
   return { embedding: criarModeloEmbedding(config), chat: criarModeloChat(config) };
 }
 
+/** Estimativa grosseira (4 caracteres por token) para quando o provedor não chegou a informar o uso. */
+function estimarTokens(caracteres: number): number {
+  return Math.ceil(caracteres / 4);
+}
+
 export interface OpcoesServico {
   db: BancoIa;
   /** Só o que a operação usa: o worker de indexação passa apenas o embedding. */
@@ -92,6 +115,8 @@ export interface OpcoesServico {
   tetoDiarioMicrodolares: number;
   /** Relógio injetável (testes de dia UTC). */
   agora?: () => Date;
+  /** Onde avisar de falha ao gravar `uso_ia`. Sem ele, o aviso não sai em lugar nenhum. */
+  log?: LogIa;
 }
 
 /**
@@ -101,6 +126,7 @@ export interface OpcoesServico {
 export function criarServicoIa(opcoes: OpcoesServico) {
   const { db, modelos, tetoDiarioMicrodolares } = opcoes;
   const agora = opcoes.agora ?? (() => new Date());
+  const log: LogIa = opcoes.log ?? (() => undefined);
   const exigir = <T>(modelo: T | undefined, nome: string): T => {
     if (!modelo) throw new Error(`Serviço de IA criado sem o modelo de ${nome}.`);
     return modelo;
@@ -160,6 +186,98 @@ export function criarServicoIa(opcoes: OpcoesServico) {
       const tokensSaida = resultado.usage.outputTokens ?? 0;
       const custoMicrodolares = await registrar("resposta", chat, tokensEntrada, tokensSaida, agora());
       return { texto: resultado.text, tokensEntrada, tokensSaida, custoMicrodolares };
+    },
+
+    /**
+     * Resposta do chat em streaming. Mesmo teto de `responder`, conferido ANTES de abrir o stream (lança
+     * `TetoDiarioAtingidoError` daqui). O uso real (tokens do provedor) é gravado no fim; se `sinal` abortar
+     * no meio, grava o que foi gerado até ali, com os tokens estimados, porque o provedor não informa o uso
+     * de uma chamada cortada.
+     */
+    async responderStream(entrada: {
+      sistema: string;
+      mensagens: ModelMessage[];
+      sinal?: AbortSignal;
+    }): Promise<RespostaStreamIa> {
+      const chat = exigir(modelos.chat, "chat");
+      await verificarTeto(db, agora(), tetoDiarioMicrodolares);
+      const resultado = streamText({
+        model: chat.modelo,
+        system: entrada.sistema,
+        messages: entrada.mensagens,
+        ...(entrada.sinal ? { abortSignal: entrada.sinal } : {}),
+      });
+
+      let concluir!: (r: ResultadoStreamIa) => void;
+      const concluida = new Promise<ResultadoStreamIa>((resolve) => {
+        concluir = resolve;
+      });
+
+      async function* textos(): AsyncGenerator<string> {
+        let texto = "";
+        let usoReal: { entrada: number; saida: number } | undefined;
+        let interrompida = false;
+        let falha: unknown;
+        try {
+          for await (const parte of resultado.stream) {
+            if (parte.type === "text-delta") {
+              texto += parte.text;
+              yield parte.text;
+            } else if (parte.type === "finish") {
+              usoReal = { entrada: parte.totalUsage.inputTokens ?? 0, saida: parte.totalUsage.outputTokens ?? 0 };
+            } else if (parte.type === "abort") {
+              interrompida = true;
+            } else if (parte.type === "error") {
+              throw parte.error;
+            }
+          }
+        } catch (erro) {
+          // Abortar derruba o stream com um AbortError: é desistência do cliente, não falha do provedor.
+          if (entrada.sinal?.aborted) interrompida = true;
+          else falha = erro;
+        } finally {
+          // `finally` também roda quando o consumidor para de iterar (cliente que desconectou).
+          interrompida ||= entrada.sinal?.aborted === true || usoReal === undefined;
+          const tokensEntrada =
+            usoReal?.entrada ?? estimarTokens(entrada.sistema.length + JSON.stringify(entrada.mensagens).length);
+          const tokensSaida = usoReal?.saida ?? estimarTokens(texto.length);
+          // Falha do provedor sem nenhum texto: nada foi cobrado, não há o que registrar.
+          let custoMicrodolares = 0n;
+          let usoRegistrado = true;
+          if (falha === undefined || texto !== "") {
+            try {
+              custoMicrodolares = await registrar("resposta", chat, tokensEntrada, tokensSaida, agora());
+            } catch (erro) {
+              // A resposta já foi entregue: não quebra o stream, mas o custo perdido não pode sumir em silêncio.
+              usoRegistrado = false;
+              custoMicrodolares = calcularCusto({
+                provedor: chat.provedor,
+                modelo: chat.nome,
+                tokensEntrada,
+                tokensSaida,
+              });
+              log("error", "falha ao gravar uso_ia", {
+                tipo: erro instanceof Error ? erro.name : typeof erro,
+                operacao: "resposta",
+                provedor: chat.provedor,
+                modelo: chat.nome,
+              });
+            }
+          }
+          concluir({
+            texto,
+            tokensEntrada,
+            tokensSaida,
+            custoMicrodolares,
+            interrompida: interrompida && !falha,
+            usoRegistrado,
+          });
+        }
+        if (falha !== undefined)
+          throw falha instanceof Error ? falha : new Error("Falha desconhecida do provedor.", { cause: falha });
+      }
+
+      return { textos: textos(), concluida };
     },
   };
 }

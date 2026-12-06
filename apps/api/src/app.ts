@@ -8,7 +8,11 @@ import {
 } from "@radar/shared";
 import type { PrismaClient } from "@radar/db";
 import { registrarRotaEditais } from "./editais.js";
-import { registrarRotaPerguntas, type DepsPerguntas } from "./perguntas/rota.js";
+import { registrarRotaProntidao } from "./perguntas/prontidao.js";
+import { registrarRotaPerguntas } from "./perguntas/rota.js";
+import { registrarRotaPerguntasStream } from "./perguntas/stream.js";
+import type { DepsPerguntas } from "./perguntas/fluxo.js";
+import { registrarRotaDocumentos, type OpcoesArquivo } from "./documentos.js";
 import { comTimeout, TIMEOUT_CHECK_MS, type ReadinessCheck } from "./readiness.js";
 
 export interface AppOptions {
@@ -19,6 +23,8 @@ export interface AppOptions {
   db?: PrismaClient;
   /** IA e fila de indexação; sem eles (ou sem `db`) a rota de perguntas não é registrada. */
   perguntas?: Omit<DepsPerguntas, "db">;
+  /** Download do PDF (limite e timeout; `fetchFn` é a injeção dos testes). Sem `db`, a rota não é registrada. */
+  arquivo?: OpcoesArquivo;
   /** Chamado quando a aplicação fecha (conexões abertas pelo servidor). */
   aoFechar?: () => Promise<void>;
 }
@@ -53,7 +59,12 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
   });
 
   if (opts.db) registrarRotaEditais(app, opts.db);
-  if (opts.db && opts.perguntas) registrarRotaPerguntas(app, { db: opts.db, ...opts.perguntas });
+  if (opts.db && opts.perguntas) {
+    registrarRotaPerguntas(app, { db: opts.db, ...opts.perguntas });
+    registrarRotaPerguntasStream(app, { db: opts.db, ...opts.perguntas });
+    registrarRotaProntidao(app, { db: opts.db, filaIndexacao: opts.perguntas.filaIndexacao });
+  }
+  if (opts.db && opts.arquivo) registrarRotaDocumentos(app, opts.db, opts.arquivo);
 
   if (opts.aoFechar) {
     const fechar = opts.aoFechar;

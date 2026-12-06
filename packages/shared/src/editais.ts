@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MotivoErroSchema } from "./documentos.js";
 
 /** Mesmos valores do enum `StatusProcessamento` do banco (packages/db/prisma/schema.prisma). */
 export const StatusProcessamentoSchema = z.enum(["pendente", "baixado", "extraido", "indexado", "erro"]);
@@ -55,3 +56,19 @@ export const ListarEditaisResponseSchema = z.object({
   proximoCursor: z.string().nullable(),
 });
 export type ListarEditaisResponse = z.infer<typeof ListarEditaisResponseSchema>;
+
+/** Um documento do edital na tela de detalhe: nome, em que pé está e, se falhou, por quê. */
+export const DocumentoResumoSchema = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  status: StatusProcessamentoSchema,
+  motivoErro: MotivoErroSchema.nullable(),
+});
+export type DocumentoResumo = z.infer<typeof DocumentoResumoSchema>;
+
+/** GET /editais/:id: o edital, os documentos e se já dá para perguntar (há ao menos um trecho indexado). */
+export const EditalDetalheSchema = EditalResumoSchema.extend({
+  documentos: z.array(DocumentoResumoSchema),
+  indexado: z.boolean(),
+});
+export type EditalDetalhe = z.infer<typeof EditalDetalheSchema>;

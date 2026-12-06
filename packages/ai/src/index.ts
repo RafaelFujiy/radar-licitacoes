@@ -15,11 +15,14 @@ export {
   criarModelos,
   criarServicoIa,
   type EmbeddingsIa,
+  type LogIa,
   type ModeloChat,
   type ModeloEmbedding,
   type Modelos,
   type OpcoesServico,
   type RespostaIa,
+  type RespostaStreamIa,
+  type ResultadoStreamIa,
   type ServicoIa,
 } from "./servico.js";
 export { TetoDiarioAtingidoError, gastoDoDia, limitesDoDiaUtc, verificarTeto, type BancoDeUso } from "./teto.js";
