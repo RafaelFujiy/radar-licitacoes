@@ -2,6 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tests/*"
+  - "evals"
 # Scripts de instalação liberados (pnpm bloqueia por padrão).
 allowBuilds:
   esbuild: true

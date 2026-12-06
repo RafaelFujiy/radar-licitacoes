@@ -1,0 +1,11 @@
+[
+  {
+    "id": "SUBSTITUIR-exemplo",
+    "editalArquivo": "SUBSTITUIR-id-do-edital.json",
+    "pergunta": "SUBSTITUIR: a pergunta que um fornecedor faria a este edital",
+    "respostaEsperada": "SUBSTITUIR: a resposta correta, em texto corrido",
+    "paginaEsperada": 1,
+    "fatosChave": ["SUBSTITUIR: um trecho que a resposta precisa conter"],
+    "semResposta": false
+  }
+]
