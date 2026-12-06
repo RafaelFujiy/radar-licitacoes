@@ -21,7 +21,7 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? false });
   const checks = opts.checks ?? [];
 
-  app.get("/healthz", async () => {
+  app.get("/healthz", () => {
     // O tipo vem do shared: se o contrato mudar, este objeto deixa de compilar.
     const body: HealthzResponse = { status: "ok" };
     return HealthzResponseSchema.parse(body);

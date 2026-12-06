@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import type { ReadyzResponse } from "@radar/shared";
 import { buildApp } from "./app.js";
 
 describe("GET /healthz", () => {
@@ -35,7 +36,7 @@ describe("GET /readyz", () => {
     const res = await app.inject({ method: "GET", url: "/readyz" });
 
     expect(res.statusCode).toBe(503);
-    expect(res.json().checks).toEqual({ travado: "falhou" });
+    expect(res.json<ReadyzResponse>().checks).toEqual({ travado: "falhou" });
     await app.close();
   }, 5000);
 });
