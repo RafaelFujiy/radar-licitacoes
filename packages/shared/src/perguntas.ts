@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MotivoErroSchema } from "./documentos.js";
 
 export const PERGUNTA_MIN = 3;
 export const PERGUNTA_MAX = 500;
@@ -35,9 +36,24 @@ export const PerguntarEditalResponseSchema = z.object({
 });
 export type PerguntarEditalResponse = z.infer<typeof PerguntarEditalResponseSchema>;
 
-/** 409: o edital ainda não foi indexado; a indexação foi pedida e o cliente tenta de novo depois. */
-export const EditalIndexandoResponseSchema = z.object({ status: z.literal("indexando") });
-export type EditalIndexandoResponse = z.infer<typeof EditalIndexandoResponseSchema>;
+/**
+ * 409: o edital ainda não tem trechos para responder; o cliente tenta de novo depois.
+ * - `indexando`: há documento extraído e a indexação foi pedida;
+ * - `processando`: os documentos ainda estão sendo baixados ou lidos; nada foi enfileirado, e a próxima pergunta pede a indexação.
+ */
+export const EditalNaoProntoResponseSchema = z.object({ status: z.enum(["indexando", "processando"]) });
+export type EditalNaoProntoResponse = z.infer<typeof EditalNaoProntoResponseSchema>;
+
+/**
+ * 422: estado final. O edital não tem nenhum documento que o sistema consiga ler (nenhum, ou todos em erro);
+ * perguntar de novo não adianta. `motivos` são os motivos de erro distintos dos documentos, para a tela explicar.
+ */
+export const SemDocumentosLegiveisResponseSchema = z.object({
+  erro: z.literal("sem_documentos_legiveis"),
+  mensagem: z.string(),
+  motivos: z.array(MotivoErroSchema),
+});
+export type SemDocumentosLegiveisResponse = z.infer<typeof SemDocumentosLegiveisResponseSchema>;
 
 /** Corpo de erro das demais respostas (400, 404, 429, 502). `problemas` só vem no 400. */
 export const ErroPerguntaResponseSchema = z.object({

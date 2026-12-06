@@ -5,7 +5,9 @@ import { vetorParaSql } from "@radar/db";
 import { iniciarBancoDeTeste, type BancoDeTeste } from "@radar/db/testing";
 import { criarFilaIndexacao, opcoesRedis } from "@radar/filas";
 import {
-  EditalIndexandoResponseSchema,
+  EditalNaoProntoResponseSchema,
+  SemDocumentosLegiveisResponseSchema,
+  type MotivoErro,
   ErroPerguntaResponseSchema,
   JOB_INDEXAR_DOCUMENTO,
   type IndexarDocumentoJob,
@@ -85,8 +87,11 @@ function montarApp(opcoes: OpcoesApp = {}): FastifyInstance {
 }
 
 let sequencia = 0;
+type DocSemente = { status: "pendente" | "baixado" | "extraido" | "erro"; motivoErro?: MotivoErro };
+
 async function criarEdital(
   chunks: { pagina: number; conteudo: string }[] = [],
+  docs: DocSemente[] = [{ status: "extraido" }],
 ): Promise<{ editalId: string; documentoId: string }> {
   sequencia += 1;
   const edital = await banco.db.edital.create({
@@ -100,16 +105,17 @@ async function criarEdital(
       uf: "SP",
       dataPublicacao: new Date("2026-12-03T00:00:00Z"),
       documentos: {
-        create: {
-          urlOrigem: `https://arquivos.test/${sequencia}.pdf`,
-          nome: `${sequencia}.pdf`,
-          status: chunks.length > 0 ? "indexado" : "extraido",
-        },
+        create: (chunks.length > 0 ? [{ status: "indexado" as const }] : docs).map((d, i) => ({
+          urlOrigem: `https://arquivos.test/${sequencia}-${i}.pdf`,
+          nome: `${sequencia}-${i}.pdf`,
+          status: d.status,
+          ...("motivoErro" in d && d.motivoErro ? { motivoErro: d.motivoErro } : {}),
+        })),
       },
     },
     include: { documentos: true },
   });
-  const documentoId = edital.documentos[0]!.id;
+  const documentoId = edital.documentos[0]?.id ?? "";
   for (const [ordem, c] of chunks.entries()) {
     await banco.db.$executeRaw`
       INSERT INTO chunks (id, documento_id, pagina, ordem, conteudo, tokens, embedding)
@@ -220,19 +226,66 @@ describe("POST /editais/:id/perguntas", () => {
     expect(ErroPerguntaResponseSchema.parse(res.json()).erro).toBe("edital_nao_encontrado");
   });
 
-  it("responde 409 e enfileira a indexação quando o edital não tem trechos", async () => {
+  it("responde 409 indexando e enfileira a indexação quando só há documento extraído", async () => {
     const { editalId, documentoId } = await criarEdital();
     montarApp();
 
     const res = await perguntar(editalId, { pergunta: "qual o prazo?" });
 
     expect(res.statusCode).toBe(409);
-    expect(EditalIndexandoResponseSchema.parse(res.json())).toEqual({ status: "indexando" });
+    expect(EditalNaoProntoResponseSchema.parse(res.json())).toEqual({ status: "indexando" });
     const job = await fila.getJob(documentoId);
     expect(job?.name).toBe(JOB_INDEXAR_DOCUMENTO);
     expect(job?.data).toEqual({ documentoId });
     expect(await banco.db.usoIa.count()).toBe(0);
     expect(await banco.db.pergunta.count()).toBe(0);
+  });
+
+  it.each([["pendente"], ["baixado"]] as const)(
+    "responde 409 processando, sem enfileirar, quando o documento está %s",
+    async (status) => {
+      const { editalId } = await criarEdital([], [{ status }]);
+      montarApp();
+
+      const res = await perguntar(editalId, { pergunta: "qual o prazo?" });
+
+      expect(res.statusCode).toBe(409);
+      expect(EditalNaoProntoResponseSchema.parse(res.json())).toEqual({ status: "processando" });
+      expect(await fila.getJobCounts("waiting", "active", "delayed")).toEqual({ waiting: 0, active: 0, delayed: 0 });
+    },
+  );
+
+  it("responde 422 com os motivos distintos quando todos os documentos estão em erro", async () => {
+    const { editalId } = await criarEdital(
+      [],
+      [
+        { status: "erro", motivoErro: "PDF_SEM_TEXTO" },
+        { status: "erro", motivoErro: "FORMATO_NAO_SUPORTADO" },
+        { status: "erro", motivoErro: "PDF_SEM_TEXTO" },
+      ],
+    );
+    montarApp();
+
+    const res = await perguntar(editalId, { pergunta: "qual o prazo?" });
+
+    expect(res.statusCode).toBe(422);
+    const corpo = SemDocumentosLegiveisResponseSchema.parse(res.json());
+    expect([...corpo.motivos].sort()).toEqual(["FORMATO_NAO_SUPORTADO", "PDF_SEM_TEXTO"]);
+    expect(corpo.mensagem).toContain("portal");
+    expect(await fila.getJobCounts("waiting", "active", "delayed")).toEqual({ waiting: 0, active: 0, delayed: 0 });
+  });
+
+  it("responde 422 com motivos vazios quando o edital não tem documento nenhum", async () => {
+    const { editalId } = await criarEdital([], []);
+    montarApp();
+
+    const res = await perguntar(editalId, { pergunta: "qual o prazo?" });
+
+    expect(res.statusCode).toBe(422);
+    expect(SemDocumentosLegiveisResponseSchema.parse(res.json())).toMatchObject({
+      erro: "sem_documentos_legiveis",
+      motivos: [],
+    });
   });
 
   it("responde 429 quando o teto diário foi atingido, sem chamar o provedor", async () => {

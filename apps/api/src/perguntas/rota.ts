@@ -5,10 +5,11 @@ import {
   PerguntarEditalBodySchema,
   PerguntarEditalParamsSchema,
   PerguntarEditalResponseSchema,
-  type EditalIndexandoResponse,
+  type EditalNaoProntoResponse,
   type ErroPerguntaResponse,
   type IndexarDocumentoJob,
   type PerguntarEditalResponse,
+  type SemDocumentosLegiveisResponse,
 } from "@radar/shared";
 import type { Queue } from "bullmq";
 import type { FastifyInstance } from "fastify";
@@ -58,9 +59,30 @@ export function registrarRotaPerguntas(app: FastifyInstance, deps: DepsPerguntas
 
     const indexado = await db.chunk.findFirst({ where: { documento: { editalId: edital.id } }, select: { id: true } });
     if (!indexado) {
-      await solicitarIndexacao(edital.id, { db, fila: deps.filaIndexacao });
-      const corpo: EditalIndexandoResponse = { status: "indexando" };
-      return reply.code(409).send(corpo);
+      // Sem trechos: o que dá para fazer depende do estado dos documentos (o status é o único sinal que temos).
+      const documentos = await db.documento.findMany({
+        where: { editalId: edital.id },
+        select: { status: true, motivoErro: true },
+      });
+      const tem = (...status: (typeof documentos)[number]["status"][]) =>
+        documentos.some((d) => status.includes(d.status));
+      if (tem("extraido")) {
+        await solicitarIndexacao(edital.id, { db, fila: deps.filaIndexacao });
+        const corpo: EditalNaoProntoResponse = { status: "indexando" };
+        return reply.code(409).send(corpo);
+      }
+      if (tem("pendente", "baixado")) {
+        // Ainda em download ou extração: a próxima pergunta, depois da extração, é que enfileira a indexação.
+        const corpo: EditalNaoProntoResponse = { status: "processando" };
+        return reply.code(409).send(corpo);
+      }
+      const corpo: SemDocumentosLegiveisResponse = {
+        erro: "sem_documentos_legiveis",
+        mensagem:
+          "Não foi possível ler nenhum documento deste edital. Abra o edital no portal de origem para consultá-lo.",
+        motivos: [...new Set(documentos.flatMap((d) => (d.motivoErro ? [d.motivoErro] : [])))],
+      };
+      return reply.code(422).send(corpo);
     }
 
     const { pergunta } = body.data;
