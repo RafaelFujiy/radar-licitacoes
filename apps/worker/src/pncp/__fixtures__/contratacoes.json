@@ -1,0 +1,129 @@
+{
+  "data": [
+    {
+      "amparoLegal": {
+        "codigo": 1,
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "nome": "Lei 14.133/2021, Art. 28, I"
+      },
+      "anoCompra": 2026,
+      "dataAberturaProposta": "2026-12-03T08:00:00",
+      "dataAtualizacao": "2026-12-03T04:00:05",
+      "dataAtualizacaoGlobal": "2026-12-03T04:02:57",
+      "dataEncerramentoProposta": "2026-12-16T09:00:00",
+      "dataInclusao": "2026-12-03T04:00:05",
+      "dataPublicacaoPncp": "2026-12-03T04:00:05",
+      "emendaParlamentar": null,
+      "fontesOrcamentarias": [
+        {
+          "codigo": 4,
+          "nome": "Federal",
+          "descricao": "Recurso orçamentário federal disponível e devidamente vinculado à despesa que será realizada.",
+          "dataInclusao": "2026-12-03T04:00:06"
+        }
+      ],
+      "informacaoComplementar": null,
+      "justificativaPresencial": null,
+      "linkProcessoEletronico": "https://www2.fab.mil.br/licitacoesecontratos/index.php",
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=12006005001742026",
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 3,
+      "modoDisputaNome": "Aberto-Fechado",
+      "numeroCompra": "174",
+      "numeroControlePNCP": "00394429000100-1-003254/2026",
+      "objetoCompra": "Aquisição de Material Esportivo para a Divisão de Educação Física da Academia da Força Aérea",
+      "orgaoEntidade": {
+        "cnpj": "00394429000100",
+        "esferaId": "F",
+        "poderId": "E",
+        "razaoSocial": "COMANDO DA AERONAUTICA"
+      },
+      "orgaoSubRogado": null,
+      "processo": "67510.014554/2026-52",
+      "sequencialCompra": 3254,
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "srp": true,
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "unidadeOrgao": {
+        "codigoIbge": "3539301",
+        "codigoUnidade": "120060",
+        "municipioNome": "Pirassununga",
+        "nomeUnidade": "ACADEMIA DA FORCA AEREA",
+        "ufNome": "São Paulo",
+        "ufSigla": "SP"
+      },
+      "unidadeSubRogada": null,
+      "usuarioNome": "Compras.gov.br",
+      "valorTotalEstimado": 1409088.82,
+      "valorTotalHomologado": null
+    },
+    {
+      "amparoLegal": {
+        "codigo": 1,
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "nome": "Lei 14.133/2021, Art. 28, I"
+      },
+      "anoCompra": 2026,
+      "dataAberturaProposta": "2026-12-03T08:00:00",
+      "dataAtualizacao": "2026-12-03T04:00:09",
+      "dataAtualizacaoGlobal": "2026-12-03T04:01:12",
+      "dataEncerramentoProposta": "2026-12-21T10:00:00",
+      "dataInclusao": "2026-12-03T04:00:09",
+      "dataPublicacaoPncp": "2026-12-03T04:00:09",
+      "emendaParlamentar": null,
+      "fontesOrcamentarias": [
+        {
+          "codigo": 4,
+          "nome": "Federal",
+          "descricao": "Recurso orçamentário federal disponível e devidamente vinculado à despesa que será realizada.",
+          "dataInclusao": "2026-12-03T04:00:10"
+        }
+      ],
+      "informacaoComplementar": null,
+      "justificativaPresencial": null,
+      "linkProcessoEletronico": null,
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=09001705000672026",
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "numeroCompra": "67",
+      "numeroControlePNCP": "00508903000188-1-002363/2026",
+      "objetoCompra": "Execução de serviços para adequação às normas de acessibilidade e adequação de cela do edifício que abriga o Fórum Federal de São Bernardo do Campo, conforme condições, quantidades e exigências estabelecidas no Edital e seus anexos.",
+      "orgaoEntidade": {
+        "cnpj": "00508903000188",
+        "esferaId": "F",
+        "poderId": "J",
+        "razaoSocial": "JUSTICA FEDERAL DE PRIMEIRA INSTANCIA"
+      },
+      "orgaoSubRogado": null,
+      "processo": "0001601-98.2025.4.03.8001",
+      "sequencialCompra": 2363,
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "srp": false,
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "unidadeOrgao": {
+        "codigoIbge": "3550308",
+        "codigoUnidade": "090017",
+        "municipioNome": "São Paulo",
+        "nomeUnidade": "JUSTICA FEDERAL DE 1A. INSTANCIA - SP",
+        "ufNome": "São Paulo",
+        "ufSigla": "SP"
+      },
+      "unidadeSubRogada": null,
+      "usuarioNome": "Compras.gov.br",
+      "valorTotalEstimado": 931381.99,
+      "valorTotalHomologado": null
+    }
+  ],
+  "empty": false,
+  "numeroPagina": 1,
+  "paginasRestantes": 0,
+  "totalPaginas": 1,
+  "totalRegistros": 2
+}
