@@ -1,16 +1,13 @@
+import { criarClienteDb } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import { loadWorkerConfig, type WorkerConfig } from "./config.js";
+import { criarFilas, registrarAgendamentoIngestao } from "./filas/filas.js";
+import { opcoesRedis } from "./filas/redis.js";
+import { criarWorkerIngestao } from "./ingestao/worker.js";
+import { log } from "./log.js";
+import { criarPncpCliente } from "./pncp/fabrica.js";
 
-/**
- * Processo do worker. Por enquanto valida a configuração, sobe e desliga limpo;
- * as filas (BullMQ) entram no card #14.
- */
-function log(level: "info" | "error", msg: string): void {
-  const line = JSON.stringify({ level, time: new Date().toISOString(), msg });
-  if (level === "error") console.error(line);
-  else console.info(line);
-}
-
+/** Processo do worker: sobe o consumidor da fila `ingestao`, registra o agendamento e desliga limpo. */
 let config: WorkerConfig;
 try {
   config = loadWorkerConfig();
@@ -22,15 +19,39 @@ try {
   throw err;
 }
 
-log("info", `worker pronto (log ${config.LOG_LEVEL})`);
+const conexao = opcoesRedis(config.REDIS_URL);
+const opcoesFila = {
+  cron: config.INGESTAO_CRON,
+  tz: config.INGESTAO_TZ,
+  tentativas: config.INGESTAO_TENTATIVAS,
+  backoffMs: config.INGESTAO_BACKOFF_MS,
+};
+const db = criarClienteDb(config.DATABASE_URL);
+const filas = criarFilas(conexao, opcoesFila);
+const workerIngestao = criarWorkerIngestao(
+  conexao,
+  { db, pncp: criarPncpCliente(config), filaDocumentos: filas.documentos, log },
+  config.INGESTAO_TZ,
+);
 
-// Mantém o processo vivo até receber um sinal de parada.
-const keepAlive = setInterval(() => {}, 1 << 30);
+await registrarAgendamentoIngestao(filas.ingestao, opcoesFila);
+log("info", `worker pronto (ingestão "${config.INGESTAO_CRON}" ${config.INGESTAO_TZ})`);
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
-    clearInterval(keepAlive);
-    log("info", `worker encerrado (${signal})`);
+let encerrando = false;
+async function encerrar(sinal: string): Promise<void> {
+  if (encerrando) return;
+  encerrando = true;
+  log("info", `encerrando (${sinal})`);
+  try {
+    // Primeiro o worker (espera o job em andamento), depois as filas e o banco.
+    await workerIngestao.close();
+    await Promise.all([filas.ingestao.close(), filas.documentos.close()]);
+    await db.$disconnect();
+    log("info", "worker encerrado");
     process.exit(0);
-  });
+  } catch (erro) {
+    log("error", `falha ao encerrar: ${erro instanceof Error ? erro.message : String(erro)}`);
+    process.exit(1);
+  }
 }
+for (const sinal of ["SIGINT", "SIGTERM"] as const) process.once(sinal, () => void encerrar(sinal));

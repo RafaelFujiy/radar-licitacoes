@@ -13,6 +13,12 @@ export const WorkerConfigSchema = z.object({
   PNCP_MODALIDADE: z.coerce.number().int().positive().default(6),
   PNCP_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(5),
   PNCP_TIMEOUT_MS: z.coerce.number().int().min(100).default(15_000),
+  /** Agendamento da ingestão diária (cron de 5 campos) e o fuso em que ele vale. */
+  INGESTAO_CRON: z.string().min(1).default("0 6 * * *"),
+  INGESTAO_TZ: z.string().min(1).default("America/Sao_Paulo"),
+  /** Tentativas do job de ingestão (a primeira execução conta) e espera base do backoff exponencial. */
+  INGESTAO_TENTATIVAS: z.coerce.number().int().min(1).max(10).default(3),
+  INGESTAO_BACKOFF_MS: z.coerce.number().int().min(10).default(60_000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
