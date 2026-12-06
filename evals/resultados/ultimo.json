@@ -1,0 +1,201 @@
+{
+  "geradoEm": "2026-12-06T21:33:18.232Z",
+  "promptVersao": "v1",
+  "modeloChat": "claude-haiku-5-5",
+  "modeloEmbedding": "text-embedding-3-small",
+  "resumo": {
+    "perguntas": 10,
+    "certas": 8,
+    "nota": 0.8,
+    "acertoPagina": 0.8888888888888888,
+    "recusaCorreta": 1,
+    "custoMedioMicrodolares": 762,
+    "latenciaMediaMs": 2508
+  },
+  "custoIndexacaoMicrodolares": 2337,
+  "perguntas": [
+    {
+      "id": "taubate-exclusiva-me-epp",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "Sim. O edital indica \"Licitação Exclusiva ME/EPP? Sim\" [p. 2].",
+      "citacoes": [
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 2
+        }
+      ],
+      "custoMicrodolares": 691,
+      "latenciaMs": 2220
+    },
+    {
+      "id": "taubate-prazo-entrega",
+      "acertoResposta": false,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": false,
+      "resposta": "O prazo máximo para entrega é de 30 (trinta) dias, contados do recebimento da Autorização de Fornecimento ou instrumento equivalente [p. 33] [p. 29].\n\nHá uma divergência no edital: em um trecho, a entrega é de \"forma única no prazo máximo de 30 (trinta) dias com validade a contar a partir da data da Assinatura do Contrato\" [p. 33]. Os trechos também mencionam pedidos de prorrogação do prazo de entrega, que devem ser protocolados antes do vencimento, mas não detalham o prazo dessa prorrogação [p. 7] [p. 34].",
+      "citacoes": [
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 33
+        },
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 29
+        },
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 7
+        },
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 34
+        }
+      ],
+      "custoMicrodolares": 847,
+      "latenciaMs": 3192
+    },
+    {
+      "id": "taubate-local-entrega",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "Os materiais devem ser entregues no Almoxarifado da Saúde, situado na Avenida Amador Bueno da Veiga, nº 1.211, Galpão II, Jardim Jaraguá, Taubaté/SP, CEP 12062-400, em dias úteis, das 08h às 16h, ou em outro local previamente indicado pela Administração [p. 29]. No item 5 consta o mesmo endereço, com telefone 3621-3359 e a observação de que devem ser respeitados os feriados municipais [p. 33].",
+      "citacoes": [
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 29
+        },
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 33
+        }
+      ],
+      "custoMicrodolares": 698,
+      "latenciaMs": 1684
+    },
+    {
+      "id": "taubate-amostra-catalogo",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "**Amostra:** não é exigida, pois o edital indica \"Amostras? Não\" [p. 2].\n\n**Catálogo ou ficha técnica:** é exigido, pois o edital indica \"Catálogo/ Ficha Técnica? Sim\" [p. 2]. Além disso, o registro do produto no Ministério da Saúde deve ser anexado no campo \"FICHA TÉCNICA\" ao enviar a proposta [p. 6].",
+      "citacoes": [
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 2
+        },
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 6
+        }
+      ],
+      "custoMicrodolares": 843,
+      "latenciaMs": 3608
+    },
+    {
+      "id": "taubate-data-limite-propostas",
+      "acertoResposta": false,
+      "acertoPagina": false,
+      "recusaCorreta": null,
+      "certa": false,
+      "resposta": "O edital indica que as propostas devem ser enviadas até a data e hora marcadas para a abertura da sessão, exclusivamente pelo sistema eletrônico [p. 8]. Não encontrei no edital a data e a hora específicas dessa abertura, pois os trechos recebidos não as informam.",
+      "citacoes": [
+        {
+          "documento": "PE_32826__aq_materiais_medicohospitalares",
+          "pagina": 8
+        }
+      ],
+      "custoMicrodolares": 840,
+      "latenciaMs": 2940
+    },
+    {
+      "id": "taubate-gravacao-peca",
+      "acertoResposta": null,
+      "acertoPagina": null,
+      "recusaCorreta": true,
+      "certa": true,
+      "resposta": "não encontrei no edital",
+      "citacoes": [],
+      "custoMicrodolares": 811,
+      "latenciaMs": 3157
+    },
+    {
+      "id": "unesp-valor-estimado",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "O valor estimado total da contratação é de R$ 82.999,73 (oitenta e dois mil, novecentos e noventa e nove reais e setenta e três centavos) [p. 14].",
+      "citacoes": [
+        {
+          "documento": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+          "pagina": 14
+        }
+      ],
+      "custoMicrodolares": 650,
+      "latenciaMs": 1402
+    },
+    {
+      "id": "unesp-prazo-entrega",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "O prazo de entrega é de **15 (quinze) dias**, contados do envio da Nota de Empenho, em remessa única [p. 7]. A minuta de proposta indica \"15 dias corridos\" [p. 1].\n\nSe não for possível entregar na data, o fornecedor deve comunicar as razões com pelo menos 5 (cinco) dias de antecedência [p. 7].",
+      "citacoes": [
+        {
+          "documento": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+          "pagina": 7
+        },
+        {
+          "documento": "15.4 ANEXO IV - 12_01_2026 - PLANILHA DE PROPOSTA.pdf",
+          "pagina": 1
+        }
+      ],
+      "custoMicrodolares": 895,
+      "latenciaMs": 3468
+    },
+    {
+      "id": "unesp-prazo-pagamento",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "O pagamento será efetuado em 30 (trinta) dias, contados da apresentação da nota fiscal ou documento de cobrança equivalente, desde que a liquidação da despesa tenha sido finalizada [p. 11].",
+      "citacoes": [
+        {
+          "documento": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+          "pagina": 11
+        }
+      ],
+      "custoMicrodolares": 762,
+      "latenciaMs": 2162
+    },
+    {
+      "id": "unesp-validade-proposta",
+      "acertoResposta": true,
+      "acertoPagina": true,
+      "recusaCorreta": null,
+      "certa": true,
+      "resposta": "A validade da proposta não será inferior a 60 (sessenta) dias, a contar da data de sua apresentação [p. 9]. O Anexo IV também indica \"VALIDADE DA PROPOSTA: 60 (sessenta) dias\" [p. 1].",
+      "citacoes": [
+        {
+          "documento": "15 EDITAL PE 183_26.pdf",
+          "pagina": 9
+        },
+        {
+          "documento": "15.4 ANEXO IV - 12_01_2026 - PLANILHA DE PROPOSTA.pdf",
+          "pagina": 1
+        }
+      ],
+      "custoMicrodolares": 584,
+      "latenciaMs": 1249
+    }
+  ]
+}
