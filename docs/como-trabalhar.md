@@ -4,10 +4,10 @@ Este guia diz **como** um card vira código. O **que** construir está no plano 
 
 ## Papéis
 
-| Quem | Faz |
-|---|---|
-| **Rafael (arquiteto)** | Decide a arquitetura e as "Decisões em aberto" dos cards, escreve ou aprova os ADRs, revisa e aprova todo PR, responde às perguntas de entrevista de cada card com as próprias palavras |
-| **Claude (desenvolvedor)** | Pega o card, propõe um plano, escreve testes e código, abre o PR com evidências, explica no PR o que cada parte faz |
+| Quem                       | Faz                                                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rafael (arquiteto)**     | Decide a arquitetura e as "Decisões em aberto" dos cards, escreve ou aprova os ADRs, revisa e aprova todo PR, responde às perguntas de entrevista de cada card com as próprias palavras |
+| **Claude (desenvolvedor)** | Pega o card, propõe um plano, escreve testes e código, abre o PR com evidências, explica no PR o que cada parte faz                                                                     |
 
 O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no card ou no PR e espera.
 
@@ -44,10 +44,10 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 
 ## 3. Git
 
-| Branch | Para quê |
-|---|---|
-| `dev` (padrão) | integração do dia a dia; todo PR de card entra aqui |
-| `main` | o que está estável; recebe a `dev` no fim de cada fase |
+| Branch         | Para quê                                               |
+| -------------- | ------------------------------------------------------ |
+| `dev` (padrão) | integração do dia a dia; todo PR de card entra aqui    |
+| `main`         | o que está estável; recebe a `dev` no fim de cada fase |
 
 - Nunca push direto na `main` nem `--force` em `dev` ou `main`.
 - Branch do card: `<tipo>/<número>-<resumo>`, ex.: `feat/12-cliente-pncp`, `fix/...`, `docs/...`, `chore/...`. Um card, uma branch, um PR.
@@ -58,12 +58,12 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 
 Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o comportamento: `não duplica edital quando a ingestão roda duas vezes`. Bug corrigido ganha primeiro o teste que o reproduz.
 
-| Tipo | Para quê | Ferramenta |
-|---|---|---|
-| Unitário | funções puras: chunker, normalização, cálculo de custo | Vitest |
-| Integração | rota ou job com Postgres e Redis reais | Vitest + Testcontainers |
-| E2E | fluxo no navegador: abrir edital e perguntar | Playwright |
-| Eval | qualidade da IA: perguntas de referência com resposta esperada | script próprio, roda no CI |
+| Tipo       | Para quê                                                       | Ferramenta                 |
+| ---------- | -------------------------------------------------------------- | -------------------------- |
+| Unitário   | funções puras: chunker, normalização, cálculo de custo         | Vitest                     |
+| Integração | rota ou job com Postgres e Redis reais                         | Vitest + Testcontainers    |
+| E2E        | fluxo no navegador: abrir edital e perguntar                   | Playwright                 |
+| Eval       | qualidade da IA: perguntas de referência com resposta esperada | script próprio, roda no CI |
 
 - Cada teste cria os próprios dados e roda em qualquer ordem.
 - Integração usa banco descartável. Nunca rode nada contra um banco que não seja local.

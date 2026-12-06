@@ -1,9 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": [
-      "ES2023"
-    ],
+    "lib": ["ES2023"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -18,11 +16,7 @@
     "resolveJsonModule": true,
     "declaration": true,
     "sourceMap": true,
-    "customConditions": [
-      "source"
-    ],
-    "types": [
-      "node"
-    ]
+    "customConditions": ["source"],
+    "types": ["node"]
   }
 }

@@ -5,12 +5,14 @@ Closes #
 ## Critérios de aceite
 
 <!-- Copie do card e marque o que foi atendido. -->
-- [ ] 
+
+- [ ]
 
 ## Testes
 
 <!-- Cenários do plano de testes e em que tipo de teste (unitário, integração, E2E, eval). Cole a saída de `pnpm check` e `pnpm test`. -->
-- [ ] 
+
+- [ ]
 
 ## Antes e depois
 
