@@ -2,8 +2,7 @@ import { criarModeloEmbedding, criarServicoIa, loadIaConfig, type IaConfig, type
 import { criarClienteDb } from "@radar/db";
 import { ConfigError } from "@radar/shared";
 import { loadWorkerConfig, type WorkerConfig } from "./config.js";
-import { criarFilas, registrarAgendamentoIngestao } from "./filas/filas.js";
-import { opcoesRedis } from "./filas/redis.js";
+import { criarFilas, opcoesRedis, registrarAgendamentoIngestao } from "@radar/filas";
 import { criarWorkerDocumentos } from "./documentos/worker.js";
 import { criarWorkerIndexacao } from "./indexacao/worker.js";
 import { criarWorkerIngestao } from "./ingestao/worker.js";

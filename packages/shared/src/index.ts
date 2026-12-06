@@ -33,3 +33,22 @@ export {
 } from "./jobs.js";
 export { MotivoErroSchema, type MotivoErro } from "./documentos.js";
 export { NotaBuscaSchema, TrechoEncontradoSchema, type NotaBusca, type TrechoEncontrado } from "./busca.js";
+export {
+  CitacaoSchema,
+  CustoPerguntaSchema,
+  EditalNaoProntoResponseSchema,
+  ErroPerguntaResponseSchema,
+  PERGUNTA_MAX,
+  PERGUNTA_MIN,
+  PerguntarEditalBodySchema,
+  PerguntarEditalParamsSchema,
+  PerguntarEditalResponseSchema,
+  SemDocumentosLegiveisResponseSchema,
+  type Citacao,
+  type CustoPergunta,
+  type EditalNaoProntoResponse,
+  type ErroPerguntaResponse,
+  type PerguntarEditalBody,
+  type PerguntarEditalResponse,
+  type SemDocumentosLegiveisResponse,
+} from "./perguntas.js";

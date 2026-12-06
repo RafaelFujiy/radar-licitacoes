@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@radar/db";
-import { enfileirarDownload } from "../filas/filas.js";
+import { enfileirarDownload } from "@radar/filas";
 import type { Logger } from "../log.js";
 import { contratacaoParaEdital } from "../pncp/mapear.js";
 import type { PncpCliente } from "../pncp/cliente.js";

@@ -30,11 +30,35 @@ export interface Filas {
   indexacao: Queue<IndexarDocumentoJob>;
 }
 
+/** Tentativas e backoff de documentos e indexação quando ninguém informa outros (iguais aos padrões do worker). */
+export const OPCOES_FILA_PADRAO: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 };
+
+/**
+ * Só a fila de indexação, para quem apenas a produz (a API). As opções de tentativa valem para os jobs
+ * criados POR ESTA fila, então precisam ser as mesmas do worker.
+ */
+export function criarFilaIndexacao(
+  conexao: ConnectionOptions,
+  opcoes: OpcoesDocumentosFila = OPCOES_FILA_PADRAO,
+): Queue<IndexarDocumentoJob> {
+  return new Queue<IndexarDocumentoJob>(FILA_INDEXACAO, {
+    connection: conexao,
+    defaultJobOptions: {
+      attempts: opcoes.tentativas,
+      backoff: { type: "exponential", delay: opcoes.backoffMs },
+      // Sem reter o job: o jobId é o id do documento, e um job guardado impediria pedir de novo
+      // (por exemplo, no dia seguinte a um teto atingido). O estado final está em `documentos.status`.
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  });
+}
+
 export function criarFilas(
   conexao: ConnectionOptions,
   opcoes: OpcoesIngestaoFila,
-  documentos: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 },
-  indexacao: OpcoesDocumentosFila = { tentativas: 3, backoffMs: 30_000 },
+  documentos: OpcoesDocumentosFila = OPCOES_FILA_PADRAO,
+  indexacao: OpcoesDocumentosFila = OPCOES_FILA_PADRAO,
 ): Filas {
   return {
     ingestao: new Queue(FILA_INGESTAO, {
@@ -56,17 +80,7 @@ export function criarFilas(
         removeOnFail: { count: 1000 },
       },
     }),
-    indexacao: new Queue<IndexarDocumentoJob>(FILA_INDEXACAO, {
-      connection: conexao,
-      defaultJobOptions: {
-        attempts: indexacao.tentativas,
-        backoff: { type: "exponential", delay: indexacao.backoffMs },
-        // Sem reter o job: o jobId é o id do documento, e um job guardado impediria pedir de novo
-        // (por exemplo, no dia seguinte a um teto atingido). O estado final está em `documentos.status`.
-        removeOnComplete: true,
-        removeOnFail: true,
-      },
-    }),
+    indexacao: criarFilaIndexacao(conexao, indexacao),
   };
 }
 

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { OPCOES_PADRAO } from "./chunker.js";
 import { vetorParaSql } from "@radar/db";
 import { indexarDocumento, type DepsIndexar } from "./indexar.js";
-import { solicitarIndexacao } from "./solicitar.js";
+import { solicitarIndexacao } from "@radar/filas";
 
 let banco: BancoDeTeste;
 

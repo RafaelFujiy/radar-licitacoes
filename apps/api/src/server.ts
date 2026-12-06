@@ -1,12 +1,19 @@
+import { criarModeloChat, criarModeloEmbedding, criarServicoIa, loadIaConfig } from "@radar/ai";
 import { criarClienteDb } from "@radar/db";
+import { criarFilaIndexacao, opcoesRedis } from "@radar/filas";
 import { ConfigError } from "@radar/shared";
 import { buildApp } from "./app.js";
 import { loadApiConfig, type ApiConfig } from "./config.js";
 import { criarVerificacoes } from "./readiness.js";
 
 let config: ApiConfig;
+let iaConfig: ReturnType<typeof loadIaConfig>;
+let modelos: Parameters<typeof criarServicoIa>[0]["modelos"];
 try {
   config = loadApiConfig();
+  iaConfig = loadIaConfig();
+  // As duas chaves são conferidas aqui, no boot: sem elas a rota de perguntas não teria como responder.
+  modelos = { chat: criarModeloChat(iaConfig), embedding: criarModeloEmbedding(iaConfig) };
 } catch (err) {
   if (err instanceof ConfigError) {
     console.error(err.message);
@@ -17,11 +24,17 @@ try {
 
 const { checks, fechar } = criarVerificacoes(config);
 const db = criarClienteDb(config.DATABASE_URL);
+const filaIndexacao = criarFilaIndexacao(opcoesRedis(config.REDIS_URL));
 const app = buildApp({
   logger: { level: config.LOG_LEVEL },
   checks,
   db,
+  perguntas: {
+    ia: criarServicoIa({ db, modelos, tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES }),
+    filaIndexacao,
+  },
   aoFechar: async () => {
+    await filaIndexacao.close();
     await fechar();
     await db.$disconnect();
   },

@@ -230,9 +230,15 @@ importers:
       '@radar/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@radar/filas':
+        specifier: workspace:*
+        version: link:../../packages/filas
       '@radar/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      bullmq:
+        specifier: ^6.7.12
+        version: 6.7.12(ioredis@6.1.1)(pg@8.23.1)
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -319,6 +325,9 @@ importers:
       '@radar/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@radar/filas':
+        specifier: workspace:*
+        version: link:../../packages/filas
       '@radar/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -396,6 +405,18 @@ importers:
       prisma:
         specifier: 7.10.1
         version: 7.10.1(@types/node@26.6.11)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+
+  packages/filas:
+    dependencies:
+      '@radar/db':
+        specifier: workspace:*
+        version: link:../db
+      '@radar/shared':
+        specifier: workspace:*
+        version: link:../shared
+      bullmq:
+        specifier: ^6.7.12
+        version: 6.7.12(ioredis@6.1.1)(pg@8.23.1)
 
   packages/shared:
     dependencies:
