@@ -1,5 +1,5 @@
 import type { ServicoIa } from "@radar/ai";
-import type { PrismaClient } from "@radar/db";
+import { vetorParaSql, type PrismaClient } from "@radar/db";
 import type { TrechoEncontrado } from "@radar/shared";
 import { fundirRrf, K_RRF } from "./rrf.js";
 
@@ -19,17 +19,12 @@ export interface DepsBusca {
 }
 
 /** Linha crua devolvida pelas duas consultas; `nota` é a similaridade (vetorial) ou o `ts_rank` (palavra). */
-interface LinhaBusca {
+export interface LinhaBusca {
   id: string;
   documento_id: string;
   pagina: number;
   conteudo: string;
   nota: number;
-}
-
-/** Formato textual que o pgvector aceita (`[0.1,0.2,...]`), convertido no SQL por `::vector`. */
-function vetorParaSql(vetor: number[]): string {
-  return `[${vetor.join(",")}]`;
 }
 
 /**
@@ -67,9 +62,21 @@ export async function buscaVetorial(
 }
 
 /**
- * Busca por palavra: `websearch_to_tsquery('portuguese', ...)` contra a coluna `tsv` (índice GIN),
- * ordenada por `ts_rank`. Pergunta que vira tsquery vazia (só stopwords, só pontuação) não casa com nada:
- * o Postgres devolve zero linhas, sem erro.
+ * Busca por palavra: os termos da pergunta ligados por OU (`|`) contra a coluna `tsv` (índice GIN),
+ * ordenada por `ts_rank`, que põe na frente o trecho que casa mais termos.
+ *
+ * Por que não `websearch_to_tsquery` direto: ele liga os termos com E, então "exige amostra?" só casaria
+ * trecho com "exige" **e** "amostra"; pergunta em linguagem natural quase nunca casa assim.
+ *
+ * Como a consulta é montada (tudo em SQL; o texto do usuário só entra como parâmetro):
+ * 1. `to_tsvector('portuguese', pergunta)` aplica o dicionário português (stopwords saem, "exige" e
+ *    "exigida" viram o mesmo lexema) e devolve os lexemas sem repetição;
+ * 2. `unnest` os separa e `string_agg` os junta com ` | `, cada um entre aspas simples, sem `'` nem `\`
+ *    (que o parser de tsquery leria como escape), para nunca virar operador;
+ * 3. `to_tsquery('simple', ...)`: o dicionário `simple` não refaz o stemming de lexemas que já são stems.
+ *
+ * Pergunta só com stopwords ou pontuação não gera lexema: o texto fica vazio, a tsquery é vazia e o `@@`
+ * não casa com nada (zero linhas, sem erro).
  */
 export async function buscaPorPalavra(
   db: PrismaClient,
@@ -78,10 +85,19 @@ export async function buscaPorPalavra(
   limite: number,
 ): Promise<LinhaBusca[]> {
   return db.$queryRaw<LinhaBusca[]>`
+    WITH termos AS (
+      SELECT coalesce(
+        string_agg('''' || translate(lexeme, '''' || chr(92), '') || '''', ' | ')
+          FILTER (WHERE translate(lexeme, '''' || chr(92), '') <> ''),
+        ''
+      ) AS texto
+      FROM unnest(to_tsvector('portuguese', ${pergunta}))
+    ), q AS (
+      SELECT to_tsquery('simple', texto) AS consulta FROM termos
+    )
     SELECT c.id, c.documento_id, c.pagina, c.conteudo, ts_rank(c.tsv, q.consulta) AS nota
     FROM chunks c
-    JOIN documentos d ON d.id = c.documento_id,
-         websearch_to_tsquery('portuguese', ${pergunta}) AS q(consulta)
+    JOIN documentos d ON d.id = c.documento_id, q
     WHERE d.edital_id = ${editalId}::uuid AND c.tsv @@ q.consulta
     ORDER BY nota DESC, c.id
     LIMIT ${limite}`;

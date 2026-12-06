@@ -5,7 +5,7 @@ import { criarClienteDb, type PrismaClient } from "@radar/db";
 import { iniciarBancoDeTeste, type BancoDeTeste } from "@radar/db/testing";
 import { TrechoEncontradoSchema } from "@radar/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { buscarTrechos, type DepsBusca } from "./buscar.js";
+import { buscaPorPalavra, buscarTrechos, type DepsBusca } from "./buscar.js";
 
 let banco: BancoDeTeste;
 
@@ -188,6 +188,37 @@ describe("buscarTrechos", () => {
     );
     expect(trechos.length).toBeGreaterThan(0);
     expect(trechos.every((t) => t.palavra === null && t.vetorial !== null)).toBe(true);
+  });
+
+  it("pergunta em linguagem natural acha pela palavra o trecho que tem só um dos termos (OU)", async () => {
+    const { editalId, documentoId } = await criarEditalComDocumento();
+    const pergunta = "o edital exige amostra do produto?";
+    await semear(documentoId, [
+      { pagina: 4, conteudo: "Será avaliada a amostra na sessão pública.", vetor: vetor({ [PRAZO]: 1 }) },
+      { pagina: 5, conteudo: "As propostas serão abertas em sessão pública.", vetor: vetor({ [OUTRO]: 1 }) },
+    ]);
+    const trechos = await buscarTrechos({ db: banco.db, ia: iaComVetores({}) }, editalId, pergunta, 3);
+    const achado = trechos.find((t) => t.pagina === 4);
+    expect(achado?.palavra).toMatchObject({ posicao: 1 });
+  });
+
+  it("na busca por palavra, o trecho com mais termos da pergunta fica à frente do que tem um só", async () => {
+    const { editalId, documentoId } = await criarEditalComDocumento();
+    await semear(documentoId, [
+      { pagina: 1, conteudo: "A amostra será devolvida.", vetor: vetor({ [OUTRO]: 1 }) },
+      { pagina: 2, conteudo: "O edital exige amostra do produto cotado.", vetor: vetor({ [OUTRO]: 1 }) },
+      { pagina: 3, conteudo: "O edital prevê sessão pública.", vetor: vetor({ [OUTRO]: 1 }) },
+      { pagina: 6, conteudo: "Texto sem relação alguma.", vetor: vetor({ [OUTRO]: 1 }) },
+    ]);
+    const linhas = await buscaPorPalavra(banco.db, editalId, "o edital exige amostra do produto?", 10);
+    expect(linhas[0]?.pagina).toBe(2);
+    expect(linhas.map((l) => l.pagina).sort()).toEqual([1, 2, 3]);
+    expect(linhas[0]!.nota).toBeGreaterThan(linhas[1]!.nota);
+  });
+
+  it("pergunta com aspas e barra invertida não quebra a busca por palavra", async () => {
+    const { editalId } = await semearEdital();
+    await expect(buscaPorPalavra(banco.db, editalId, `d'água \\ "x" | & !`, 5)).resolves.toBeInstanceOf(Array);
   });
 
   it("pergunta só com pontuação não quebra", async () => {
