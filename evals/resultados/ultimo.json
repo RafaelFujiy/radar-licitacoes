@@ -1,16 +1,16 @@
 {
-  "geradoEm": "2026-12-06T21:33:18.232Z",
+  "geradoEm": "2026-12-06T21:49:13.704Z",
   "promptVersao": "v1",
   "modeloChat": "claude-haiku-5-5",
   "modeloEmbedding": "text-embedding-3-small",
   "resumo": {
     "perguntas": 10,
-    "certas": 8,
-    "nota": 0.8,
+    "certas": 9,
+    "nota": 0.9,
     "acertoPagina": 0.8888888888888888,
     "recusaCorreta": 1,
-    "custoMedioMicrodolares": 762,
-    "latenciaMediaMs": 2508
+    "custoMedioMicrodolares": 741,
+    "latenciaMediaMs": 2263
   },
   "custoIndexacaoMicrodolares": 2337,
   "perguntas": [
@@ -27,36 +27,28 @@
           "pagina": 2
         }
       ],
-      "custoMicrodolares": 691,
-      "latenciaMs": 2220
+      "custoMicrodolares": 663,
+      "latenciaMs": 1713
     },
     {
       "id": "taubate-prazo-entrega",
-      "acertoResposta": false,
+      "acertoResposta": true,
       "acertoPagina": true,
       "recusaCorreta": null,
-      "certa": false,
-      "resposta": "O prazo máximo para entrega é de 30 (trinta) dias, contados do recebimento da Autorização de Fornecimento ou instrumento equivalente [p. 33] [p. 29].\n\nHá uma divergência no edital: em um trecho, a entrega é de \"forma única no prazo máximo de 30 (trinta) dias com validade a contar a partir da data da Assinatura do Contrato\" [p. 33]. Os trechos também mencionam pedidos de prorrogação do prazo de entrega, que devem ser protocolados antes do vencimento, mas não detalham o prazo dessa prorrogação [p. 7] [p. 34].",
+      "certa": true,
+      "resposta": "O prazo de entrega é de até 30 (trinta) dias, contados do recebimento da Autorização de Fornecimento ou instrumento equivalente [p. 29]. O prazo máximo também é de 30 (trinta) dias, contados do recebimento da Autorização de Fornecimento ou instrumento equivalente [p. 33]. Outro trecho menciona 30 (trinta) dias com validade a contar a partir da data da Assinatura do Contrato [p. 33].",
       "citacoes": [
-        {
-          "documento": "PE_32826__aq_materiais_medicohospitalares",
-          "pagina": 33
-        },
         {
           "documento": "PE_32826__aq_materiais_medicohospitalares",
           "pagina": 29
         },
         {
           "documento": "PE_32826__aq_materiais_medicohospitalares",
-          "pagina": 7
-        },
-        {
-          "documento": "PE_32826__aq_materiais_medicohospitalares",
-          "pagina": 34
+          "pagina": 33
         }
       ],
-      "custoMicrodolares": 847,
-      "latenciaMs": 3192
+      "custoMicrodolares": 664,
+      "latenciaMs": 1612
     },
     {
       "id": "taubate-local-entrega",
@@ -64,7 +56,7 @@
       "acertoPagina": true,
       "recusaCorreta": null,
       "certa": true,
-      "resposta": "Os materiais devem ser entregues no Almoxarifado da Saúde, situado na Avenida Amador Bueno da Veiga, nº 1.211, Galpão II, Jardim Jaraguá, Taubaté/SP, CEP 12062-400, em dias úteis, das 08h às 16h, ou em outro local previamente indicado pela Administração [p. 29]. No item 5 consta o mesmo endereço, com telefone 3621-3359 e a observação de que devem ser respeitados os feriados municipais [p. 33].",
+      "resposta": "Os materiais devem ser entregues no Almoxarifado da Saúde, situado na Avenida Amador Bueno da Veiga, nº 1.211, Galpão II, Jardim Jaraguá, Taubaté/SP, CEP 12062-400, em dias úteis, das 08h às 16h, ou em outro local previamente indicado pela Administração [p. 29]. O edital também indica o Almoxarifado da Saúde, Galpão II, na Avenida Amador Bueno da Veiga, nº 1211, Jaraguá, CEP 12.062-400, Taubaté/SP [p. 33].",
       "citacoes": [
         {
           "documento": "PE_32826__aq_materiais_medicohospitalares",
@@ -75,8 +67,8 @@
           "pagina": 33
         }
       ],
-      "custoMicrodolares": 698,
-      "latenciaMs": 1684
+      "custoMicrodolares": 712,
+      "latenciaMs": 1577
     },
     {
       "id": "taubate-amostra-catalogo",
@@ -84,7 +76,7 @@
       "acertoPagina": true,
       "recusaCorreta": null,
       "certa": true,
-      "resposta": "**Amostra:** não é exigida, pois o edital indica \"Amostras? Não\" [p. 2].\n\n**Catálogo ou ficha técnica:** é exigido, pois o edital indica \"Catálogo/ Ficha Técnica? Sim\" [p. 2]. Além disso, o registro do produto no Ministério da Saúde deve ser anexado no campo \"FICHA TÉCNICA\" ao enviar a proposta [p. 6].",
+      "resposta": "**Amostra:** não é exigida, pois o edital indica \"Amostras? Não\" [p. 2].\n\n**Catálogo/ficha técnica:** é exigido, pois o edital indica \"Catálogo/ Ficha Técnica? Sim\" [p. 2]. A licitante deve anexar os documentos de registro do produto no campo \"FICHA TÉCNICA\" do sistema eletrônico [p. 6].",
       "citacoes": [
         {
           "documento": "PE_32826__aq_materiais_medicohospitalares",
@@ -95,8 +87,8 @@
           "pagina": 6
         }
       ],
-      "custoMicrodolares": 843,
-      "latenciaMs": 3608
+      "custoMicrodolares": 756,
+      "latenciaMs": 3136
     },
     {
       "id": "taubate-data-limite-propostas",
@@ -104,15 +96,10 @@
       "acertoPagina": false,
       "recusaCorreta": null,
       "certa": false,
-      "resposta": "O edital indica que as propostas devem ser enviadas até a data e hora marcadas para a abertura da sessão, exclusivamente pelo sistema eletrônico [p. 8]. Não encontrei no edital a data e a hora específicas dessa abertura, pois os trechos recebidos não as informam.",
-      "citacoes": [
-        {
-          "documento": "PE_32826__aq_materiais_medicohospitalares",
-          "pagina": 8
-        }
-      ],
-      "custoMicrodolares": 840,
-      "latenciaMs": 2940
+      "resposta": "não encontrei no edital",
+      "citacoes": [],
+      "custoMicrodolares": 735,
+      "latenciaMs": 1980
     },
     {
       "id": "taubate-gravacao-peca",
@@ -122,8 +109,8 @@
       "certa": true,
       "resposta": "não encontrei no edital",
       "citacoes": [],
-      "custoMicrodolares": 811,
-      "latenciaMs": 3157
+      "custoMicrodolares": 995,
+      "latenciaMs": 4208
     },
     {
       "id": "unesp-valor-estimado",
@@ -139,7 +126,7 @@
         }
       ],
       "custoMicrodolares": 650,
-      "latenciaMs": 1402
+      "latenciaMs": 1190
     },
     {
       "id": "unesp-prazo-entrega",
@@ -147,19 +134,23 @@
       "acertoPagina": true,
       "recusaCorreta": null,
       "certa": true,
-      "resposta": "O prazo de entrega é de **15 (quinze) dias**, contados do envio da Nota de Empenho, em remessa única [p. 7]. A minuta de proposta indica \"15 dias corridos\" [p. 1].\n\nSe não for possível entregar na data, o fornecedor deve comunicar as razões com pelo menos 5 (cinco) dias de antecedência [p. 7].",
+      "resposta": "O prazo de entrega é de 15 (quinze) dias, contados do envio da Nota de Empenho, em remessa única [p. 7]. O edital também prevê entrega sob demanda, no mesmo prazo de 15 dias contados do envio da Nota de Empenho [p. 10]. O modelo de planilha de proposta indica \"15 dias corridos\" [p. 1].",
       "citacoes": [
         {
           "documento": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
           "pagina": 7
         },
         {
+          "documento": "15.6 ANEXO V MINUTA ATA PE 183_26.pdf",
+          "pagina": 10
+        },
+        {
           "documento": "15.4 ANEXO IV - 12_01_2026 - PLANILHA DE PROPOSTA.pdf",
           "pagina": 1
         }
       ],
-      "custoMicrodolares": 895,
-      "latenciaMs": 3468
+      "custoMicrodolares": 831,
+      "latenciaMs": 3210
     },
     {
       "id": "unesp-prazo-pagamento",
@@ -167,15 +158,15 @@
       "acertoPagina": true,
       "recusaCorreta": null,
       "certa": true,
-      "resposta": "O pagamento será efetuado em 30 (trinta) dias, contados da apresentação da nota fiscal ou documento de cobrança equivalente, desde que a liquidação da despesa tenha sido finalizada [p. 11].",
+      "resposta": "O pagamento será efetuado em 30 (trinta) dias, contados da apresentação da nota fiscal ou documento de cobrança equivalente, desde que a liquidação da despesa tenha sido finalizada [p. 11]. O trecho não especifica se os dias são corridos ou úteis.",
       "citacoes": [
         {
           "documento": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
           "pagina": 11
         }
       ],
-      "custoMicrodolares": 762,
-      "latenciaMs": 2162
+      "custoMicrodolares": 821,
+      "latenciaMs": 2763
     },
     {
       "id": "unesp-validade-proposta",
@@ -195,7 +186,7 @@
         }
       ],
       "custoMicrodolares": 584,
-      "latenciaMs": 1249
+      "latenciaMs": 1239
     }
   ]
 }

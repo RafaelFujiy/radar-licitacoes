@@ -16,7 +16,7 @@
     "respostaEsperada": "Até 30 dias, contados do recebimento da Autorização de Fornecimento.",
     "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
     "paginaEsperada": 29,
-    "fatosChave": ["30 dias", "autorizacao de fornecimento"],
+    "fatosChave": ["30 (trinta) dias", "autorizacao de fornecimento"],
     "semResposta": false
   },
   {
