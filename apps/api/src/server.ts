@@ -29,6 +29,7 @@ const app = buildApp({
   logger: { level: config.LOG_LEVEL },
   checks,
   db,
+  arquivo: { tamanhoMaxBytes: config.DOCUMENTOS_TAMANHO_MAX_BYTES, timeoutMs: config.DOCUMENTOS_TIMEOUT_MS },
   perguntas: {
     ia: criarServicoIa({ db, modelos, tetoDiarioMicrodolares: iaConfig.IA_TETO_DIARIO_MICRODOLARES }),
     filaIndexacao,

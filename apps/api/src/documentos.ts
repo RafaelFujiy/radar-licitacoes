@@ -13,7 +13,7 @@ export type OpcoesArquivo = OpcoesDownload;
 
 /** Nome do arquivo no cabeçalho: só ASCII simples no `filename`, o nome inteiro (UTF-8) em `filename*`. */
 function contentDisposition(nome: string): string {
-  const ascii = nome.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  const ascii = nome.replace(/[^\x20-\x7e]/g, "_").replace(/["\\/]/g, "_");
   return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nome)}`;
 }
 

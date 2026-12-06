@@ -17,6 +17,7 @@ import {
 import { useChat } from "@ai-sdk/react";
 import { PARTE_RESPOSTA, PERGUNTA_MAX, type PerguntarEditalResponse } from "@radar/shared";
 import { DefaultChatTransport, type UIMessage } from "ai";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 /** A mensagem do assistente traz, no fim, a parte `data-resposta` com o texto limpo e as citações conferidas. */
@@ -37,6 +38,7 @@ export function ChatEdital({
   const [estado, setEstado] = useState<EstadoChat>(indexado ? { tipo: "pronto" } : { tipo: "preparando" });
   const [aviso, setAviso] = useState<AvisoChat | null>(null);
   const [texto, setTexto] = useState("");
+  const router = useRouter();
 
   const transport = useMemo(
     () =>
@@ -68,7 +70,10 @@ export function ChatEdital({
       try {
         const res = await fetch(`/api/editais/${editalId}/prontidao`, { cache: "no-store" });
         const novo = estadoDaProntidao(res.status, await res.json().catch(() => null));
-        if (ativo && novo) setEstado(novo);
+        if (!ativo || !novo) return;
+        setEstado(novo);
+        // Ficou pronto: a lista de documentos (renderizada no servidor) precisa mostrar o status novo.
+        if (novo.tipo === "pronto") router.refresh();
       } catch {
         // Sem rede por um instante: a próxima volta tenta de novo.
       }
@@ -79,9 +84,12 @@ export function ChatEdital({
       ativo = false;
       clearInterval(timer);
     };
-  }, [editalId, estado.tipo]);
+  }, [editalId, estado.tipo, router]);
 
   const ocupado = status === "submitted" || status === "streaming";
+  // Da pergunta enviada até o primeiro pedaço de texto (busca + provedor): a tela mostra que está procurando.
+  const ultimaMensagem = messages.at(-1);
+  const aguardando = ocupado && (ultimaMensagem?.role !== "assistant" || textoDe(ultimaMensagem) === "");
   const habilitado = chatHabilitado(estado) && !ocupado;
   const aviso429 = aviso === "teto";
 
@@ -136,6 +144,8 @@ export function ChatEdital({
             {messages.map((m, i) => {
               const final = m.parts.find((p) => p.type === PARTE_RESPOSTA);
               const ultima = i === messages.length - 1;
+              // Mensagem do assistente ainda sem texto: o "Procurando no edital…" abaixo cobre essa espera.
+              if (m.role === "assistant" && !final && textoDe(m) === "" && ultima && ocupado) return null;
               return (
                 <li
                   key={m.id}
@@ -159,7 +169,7 @@ export function ChatEdital({
                 </li>
               );
             })}
-            {status === "submitted" ? <li className="text-muted-foreground text-sm">Procurando no edital…</li> : null}
+            {aguardando ? <li className="text-muted-foreground text-sm">Procurando no edital…</li> : null}
           </ul>
         ) : null}
 
