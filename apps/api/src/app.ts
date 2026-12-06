@@ -5,7 +5,11 @@ import { HealthResponseSchema, type HealthResponse } from "@radar/shared";
 export function buildApp(opts: { logger?: boolean } = {}): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? false });
 
-  app.get("/health", async (): Promise<HealthResponse> => HealthResponseSchema.parse({ status: "ok" }));
+  app.get("/health", async () => {
+    // O tipo vem do shared: se o contrato mudar, este objeto deixa de compilar.
+    const body: HealthResponse = { status: "ok" };
+    return HealthResponseSchema.parse(body);
+  });
 
   return app;
 }
