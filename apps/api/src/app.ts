@@ -8,6 +8,7 @@ import {
 } from "@radar/shared";
 import type { PrismaClient } from "@radar/db";
 import { registrarRotaEditais } from "./editais.js";
+import { registrarRotaPerguntas, type DepsPerguntas } from "./perguntas/rota.js";
 import { comTimeout, TIMEOUT_CHECK_MS, type ReadinessCheck } from "./readiness.js";
 
 export interface AppOptions {
@@ -16,6 +17,8 @@ export interface AppOptions {
   checks?: ReadinessCheck[];
   /** Cliente do banco; sem ele a rota /editais não é registrada. */
   db?: PrismaClient;
+  /** IA e fila de indexação; sem eles (ou sem `db`) a rota de perguntas não é registrada. */
+  perguntas?: Omit<DepsPerguntas, "db">;
   /** Chamado quando a aplicação fecha (conexões abertas pelo servidor). */
   aoFechar?: () => Promise<void>;
 }
@@ -50,6 +53,7 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
   });
 
   if (opts.db) registrarRotaEditais(app, opts.db);
+  if (opts.db && opts.perguntas) registrarRotaPerguntas(app, { db: opts.db, ...opts.perguntas });
 
   if (opts.aoFechar) {
     const fechar = opts.aoFechar;
