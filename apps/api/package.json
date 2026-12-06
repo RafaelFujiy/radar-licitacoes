@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@radar/db": "workspace:*",
     "@radar/shared": "workspace:*",
     "fastify": "^5.12.8",
     "ioredis": "^6.1.1",
