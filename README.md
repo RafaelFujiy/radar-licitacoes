@@ -1,5 +1,7 @@
 # Radar de Licitações
 
+[![CI](https://github.com/RafaelFujiy/radar-licitacoes/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/RafaelFujiy/radar-licitacoes/actions/workflows/ci.yml)
+
 Encontra editais públicos no PNCP, lê os PDFs com IA e mostra a pequenas empresas em quais licitações vale a pena entrar. Cobre editais do ComprasNet e do Portal de Compras Públicas, entre outros.
 
 > Em construção. Fase 1 (MVP) prevista para fevereiro de 2027.
