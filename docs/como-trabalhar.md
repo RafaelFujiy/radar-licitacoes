@@ -86,12 +86,12 @@ Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o co
 
 Muitos testes baratos embaixo, poucos caros em cima. Cada camada cobre uma coisa e não repete a de baixo.
 
-| Camada     | O que cobre no projeto                                                                                          | Roda com                              | Quando roda                |
-| ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------- |
-| Unitário   | Função pura: chunker, RRF, limpeza de citações, cálculo de custo, formatação                                    | `pnpm test` (Vitest, sem I/O)         | todo PR                    |
-| Integração | Rota ou job com Postgres e Redis reais (busca híbrida, rotas da API, ingestão), IA falsa                        | `pnpm test` (Vitest + Testcontainers) | todo PR                    |
-| E2E        | O fluxo do usuário no navegador: lista → edital → pergunta → resposta com a página citada. API e web de verdade | `pnpm e2e` (Playwright, só Chromium)  | job `e2e` do CI em todo PR |
-| Eval       | Qualidade da IA: perguntas de referência com resposta esperada, contra o modelo real (card #23)                 | script próprio                        | CI, com teto de gasto      |
+| Camada     | O que cobre no projeto                                                                                          | Roda com                              | Quando roda                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| Unitário   | Função pura: chunker, RRF, limpeza de citações, cálculo de custo, formatação                                    | `pnpm test` (Vitest, sem I/O)         | todo PR                                                              |
+| Integração | Rota ou job com Postgres e Redis reais (busca híbrida, rotas da API, ingestão), IA falsa                        | `pnpm test` (Vitest + Testcontainers) | todo PR                                                              |
+| E2E        | O fluxo do usuário no navegador: lista → edital → pergunta → resposta com a página citada. API e web de verdade | `pnpm e2e` (Playwright, só Chromium)  | job `e2e` do CI em todo PR                                           |
+| Eval       | Qualidade da IA: perguntas de referência com resposta esperada, contra o modelo real (card #23)                 | `pnpm eval` (script próprio)          | job `eval` do CI, só em PR que mexe em IA, prompt, busca ou `evals/` |
 
 Como o E2E é montado (`tests/e2e`):
 
@@ -100,6 +100,14 @@ Como o E2E é montado (`tests/e2e`):
 - Portas 3101 (API) e 3100 (web compilada), para rodar junto com o `pnpm dev`. Rode `pnpm build` antes de `pnpm e2e`.
 - Cada teste cria o próprio edital pelo Prisma (`src/dados.ts`); o worker não sobe, então o edital "não indexado" fica não indexado.
 - O E2E confere o link da citação (`/api/documentos/<id>/arquivo#page=N`), mas não abre o PDF: não depende de rede.
+
+Como o eval é montado (`evals/`, detalhes no `evals/README.md`):
+
+- O Rafael escreve as perguntas, as respostas, as páginas e os fatos-chave em `evals/dataset.json`; o Claude nunca escreve nem ajusta uma pergunta para a nota subir.
+- Usa o mesmo caminho do produto: o chunker e o `indexarDocumento` do worker, e o `gerarResposta` da rota (busca híbrida, prompt versionado, citações conferidas), num Postgres descartável do Testcontainers. O texto das páginas dos editais de referência fica em `evals/editais/` (sem o PDF).
+- A nota é a porcentagem de perguntas certas: todos os fatos-chave na resposta (sem acento, sem maiúsculas) ou, na pergunta sem resposta no edital, a recusa "não encontrei no edital". Abaixo de 80% o comando sai com erro e o CI falha. Sem LLM como juiz.
+- Chama o modelo de verdade (cobra centavos, registrado em `uso_ia`, com o teto diário ligado): por isso só roda à mão e no job `eval`, nunca no `pnpm test`. As chaves vêm dos segredos `ANTHROPIC_API_KEY` e `OPENAI_API_KEY` do GitHub.
+- `pnpm eval --salvar` guarda o resultado em `evals/resultados/ultimo.json`; o relatório da próxima rodada mostra a diferença para ele.
 
 ## 5. O PR
 

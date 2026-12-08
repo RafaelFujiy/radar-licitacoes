@@ -13,3 +13,6 @@ next-env.d.ts
 packages/db/src/generated/
 playwright-report/
 test-results/
+
+# Eval: relatório gerado a cada rodada (o que fica no git é o ultimo.json)
+evals/resultados/relatorio.md

@@ -1,0 +1,20 @@
+{
+  "name": "@radar/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "tsx --env-file-if-exists=../.env --conditions=@radar/source src/eval.ts",
+    "exportar": "tsx --env-file-if-exists=../.env --conditions=@radar/source src/exportar.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@radar/ai": "workspace:*",
+    "@radar/api": "workspace:*",
+    "@radar/db": "workspace:*",
+    "@radar/shared": "workspace:*",
+    "@radar/worker": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

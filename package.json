@@ -29,7 +29,8 @@
     "prepare": "lefthook install",
     "ingest": "pnpm --filter @radar/worker ingest --",
     "indexar": "pnpm --filter @radar/worker indexar --",
-    "e2e": "pnpm --filter @radar/e2e e2e"
+    "e2e": "pnpm --filter @radar/e2e e2e",
+    "eval": "pnpm --filter @radar/evals eval --"
   },
   "engines": {
     "node": ">=24"

@@ -5,3 +5,7 @@ pnpm-lock.yaml
 next-env.d.ts
 **/playwright-report/
 **/test-results/
+
+# Editais exportados (texto extraído, pode ser grande) e saídas do eval
+evals/editais/
+evals/resultados/

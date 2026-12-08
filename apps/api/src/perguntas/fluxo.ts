@@ -12,8 +12,8 @@ import {
 import type { Queue } from "bullmq";
 import type { ServicoIa } from "@radar/ai";
 import { buscarTrechos } from "../busca/index.js";
-import type { CitacaoExtraida } from "./citacoes.js";
-import type { PromptCarregado } from "./prompt.js";
+import { limparCitacoes, NAO_ENCONTREI, type CitacaoExtraida, type RespostaLimpa } from "./citacoes.js";
+import { montarMensagemUsuario, type PromptCarregado } from "./prompt.js";
 
 /**
  * Os passos que a rota JSON (`POST /editais/:id/perguntas`) e a de streaming (`.../perguntas/stream`) compartilham:
@@ -126,6 +126,53 @@ export async function buscarContexto(
   };
   const trechos = await buscarTrechos({ db: deps.db, ia }, editalId, pergunta, k);
   return { trechos, custoEmbedding };
+}
+
+export interface RespostaGerada {
+  /** Texto e citações já conferidas contra os trechos entregues ao modelo. */
+  limpa: RespostaLimpa;
+  trechos: TrechoEncontrado[];
+  custoEmbedding: bigint;
+  tokensEntrada: number;
+  tokensSaida: number;
+  custoChat: bigint;
+}
+
+/**
+ * O miolo da rota JSON, sem HTTP nem gravação: busca híbrida, prompt versionado, resposta do chat e citações conferidas.
+ * É também o que o eval (`evals/`) chama, para medir exatamente o caminho que o usuário percorre.
+ * Sem trechos, responde "não encontrei no edital" sem chamar o provedor (e sem gastar).
+ */
+export async function gerarResposta(
+  deps: Pick<DepsPerguntas, "db" | "ia">,
+  prompt: PromptCarregado,
+  k: number,
+  editalId: string,
+  pergunta: string,
+): Promise<RespostaGerada> {
+  const { trechos, custoEmbedding } = await buscarContexto(deps, k, editalId, pergunta);
+  if (trechos.length === 0) {
+    return {
+      limpa: { texto: NAO_ENCONTREI, citacoes: [] },
+      trechos,
+      custoEmbedding,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoChat: 0n,
+    };
+  }
+  const r = await deps.ia.responder({
+    sistema: prompt.sistema,
+    mensagens: [{ role: "user", content: montarMensagemUsuario(trechos, pergunta) }],
+  });
+  return {
+    limpa: limparCitacoes(r.texto, trechos),
+    trechos,
+    custoEmbedding,
+    tokensEntrada: r.tokensEntrada,
+    tokensSaida: r.tokensSaida,
+    custoChat: r.custoMicrodolares,
+  };
 }
 
 export interface ConversaParaGravar {

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "taubate-exclusiva-me-epp",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "A licitação é exclusiva para ME/EPP?",
+    "respostaEsperada": "Sim, é exclusiva para ME/EPP.",
+    "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
+    "paginaEsperada": 2,
+    "fatosChave": ["exclusiva"],
+    "semResposta": false
+  },
+  {
+    "id": "taubate-prazo-entrega",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "Qual o prazo de entrega dos materiais?",
+    "respostaEsperada": "Até 30 dias, contados do recebimento da Autorização de Fornecimento.",
+    "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
+    "paginaEsperada": 29,
+    "fatosChave": ["30 (trinta) dias", "autorizacao de fornecimento"],
+    "semResposta": false
+  },
+  {
+    "id": "taubate-local-entrega",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "Onde os materiais devem ser entregues?",
+    "respostaEsperada": "No Almoxarifado da Saúde, Av. Amador Bueno da Veiga, 1.211, Galpão II.",
+    "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
+    "paginaEsperada": 29,
+    "fatosChave": ["almoxarifado da saude", "amador bueno da veiga"],
+    "semResposta": false
+  },
+  {
+    "id": "taubate-amostra-catalogo",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "Precisa enviar amostra ou catálogo?",
+    "respostaEsperada": "Amostra não; catálogo ou ficha técnica sim.",
+    "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
+    "paginaEsperada": 2,
+    "fatosChave": ["catalogo"],
+    "semResposta": false
+  },
+  {
+    "id": "taubate-data-limite-propostas",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "Qual a data limite para envio das propostas?",
+    "respostaEsperada": "17/12/2026, às 08h29, no BBMNET.",
+    "documentoEsperado": "PE_32826__aq_materiais_medicohospitalares",
+    "paginaEsperada": 1,
+    "fatosChave": ["17/12/2026", "08h29"],
+    "semResposta": false
+  },
+  {
+    "id": "taubate-gravacao-peca",
+    "editalArquivo": "01a24938-872b-740e-8371-a1fbb506e37a.json",
+    "pergunta": "Os instrumentos precisam ter gravação na peça (marca, código ou lote)?",
+    "respostaEsperada": "Não encontrei essa informação no edital.",
+    "documentoEsperado": null,
+    "paginaEsperada": null,
+    "fatosChave": [],
+    "semResposta": true
+  },
+  {
+    "id": "unesp-valor-estimado",
+    "editalArquivo": "01a24938-5456-7051-acfb-0a5ef7d6f3ae.json",
+    "pergunta": "Qual o valor estimado total da contratação?",
+    "respostaEsperada": "R$ 82.999,73.",
+    "documentoEsperado": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+    "paginaEsperada": 14,
+    "fatosChave": ["82.999,73"],
+    "semResposta": false
+  },
+  {
+    "id": "unesp-prazo-entrega",
+    "editalArquivo": "01a24938-5456-7051-acfb-0a5ef7d6f3ae.json",
+    "pergunta": "Qual o prazo de entrega?",
+    "respostaEsperada": "15 dias, contados do envio da Nota de Empenho.",
+    "documentoEsperado": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+    "paginaEsperada": 7,
+    "fatosChave": ["15 (quinze) dias", "nota de empenho"],
+    "semResposta": false
+  },
+  {
+    "id": "unesp-prazo-pagamento",
+    "editalArquivo": "01a24938-5456-7051-acfb-0a5ef7d6f3ae.json",
+    "pergunta": "Em quantos dias a Unesp paga depois da nota fiscal?",
+    "respostaEsperada": "30 dias, contados da apresentação da nota fiscal.",
+    "documentoEsperado": "15.1 TR_102313-000104-2026 atualizado IRP.pdf",
+    "paginaEsperada": 11,
+    "fatosChave": ["30 (trinta) dias", "nota fiscal"],
+    "semResposta": false
+  },
+  {
+    "id": "unesp-validade-proposta",
+    "editalArquivo": "01a24938-5456-7051-acfb-0a5ef7d6f3ae.json",
+    "pergunta": "Qual a validade da proposta?",
+    "respostaEsperada": "No mínimo 60 dias.",
+    "documentoEsperado": "15 EDITAL PE 183_26.pdf",
+    "paginaEsperada": 9,
+    "fatosChave": ["60 (sessenta) dias"],
+    "semResposta": false
+  }
+]
