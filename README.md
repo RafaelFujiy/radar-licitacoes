@@ -122,8 +122,9 @@ Abra o `.env` e troque as duas chaves fictícias (`ANTHROPIC_API_KEY` e `OPENAI_
 
 ```bash
 pnpm install
+pnpm build       # o web lê os pacotes compilados (packages/*)
 pnpm db:up       # Postgres (porta 5433) e Redis (porta 6379) no Docker
-pnpm db:migrate  # cria as tabelas
+pnpm --filter @radar/db migrate:deploy  # cria as tabelas (aplica as migrações do repo)
 ```
 
 Ingira os editais de um dia. Use um dia útil recente (`AAAA-MM-DD`): a API do PNCP é consultada por data de publicação, e o recorte atual é pregão eletrônico em SP.
@@ -132,13 +133,13 @@ Ingira os editais de um dia. Use um dia útil recente (`AAAA-MM-DD`): a API do P
 pnpm ingest --data 2026-12-03
 ```
 
-Isso grava os editais e enfileira o download dos PDFs. Quem baixa e extrai o texto é o worker, que sobe junto com o restante:
+Isso grava todos os editais do dia (centenas) e enfileira o download dos PDFs. Quem baixa e extrai o texto é o worker, que sobe junto com o restante:
 
 ```bash
 pnpm dev         # web :3000, api :3001 e worker (deixe rodando)
 ```
 
-Espere alguns minutos até os PDFs serem processados (o worker mostra o andamento no terminal). Depois escolha um edital:
+Espere alguns minutos até os PDFs serem processados (cerca de 10 min para um dia cheio; o worker mostra o andamento no terminal). Você não precisa esperar todos: basta o edital que for perguntar estar com os documentos prontos. Depois escolha um edital:
 
 1. Abra <http://localhost:3000/editais> e entre em um edital.
 2. Para indexar sem esperar a tela, pegue o id do edital na URL (`/editais/<id>`) e rode, em outro terminal, `pnpm indexar --edital <id>`. Se você abrir o edital e perguntar sem indexar, a própria api pede a indexação ao worker e a tela avisa que está preparando.
