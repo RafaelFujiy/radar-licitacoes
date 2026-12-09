@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/RafaelFujiy/radar-licitacoes/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/RafaelFujiy/radar-licitacoes/actions/workflows/ci.yml)
 
-Encontra editais públicos no PNCP, lê os PDFs com IA e mostra a pequenas empresas em quais licitações vale a pena entrar. Cobre editais do ComprasNet e do Portal de Compras Públicas, entre outros.
+Encontra os editais públicos no PNCP, lê os PDFs com IA e responde perguntas sobre o edital citando a página. O próximo passo é indicar a pequenas empresas em quais licitações vale a pena entrar, comparando os itens do edital com o catálogo da empresa.
 
 ![Chat com o edital](docs/demo.gif)
 
@@ -90,6 +90,7 @@ Os dados estão em [`evals/dataset.json`](evals/dataset.json) (perguntas e respo
 
 - Municípios com até 20 mil habitantes têm até 01/04/2027 para integrar ao PNCP; os editais deles podem não estar lá.
 - As descrições e unidades dos itens no PNCP não seguem padrão, o que dificulta comparar itens entre editais.
+- Por padrão, a ingestão traz só pregão eletrônico de SP (`PNCP_UF=SP` e `PNCP_MODALIDADE=6`, em `apps/worker/src/config.ts`); para outro recorte, defina essas variáveis no `.env`.
 - O eval ainda é pequeno: 10 perguntas, 2 editais.
 - PDFs escaneados (só imagem, sem texto) não são lidos: não há OCR, e o documento fica marcado com erro `PDF_SEM_TEXTO` e fora da busca.
 
