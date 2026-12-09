@@ -120,7 +120,25 @@ Preencha o modelo (`.github/pull_request_template.md`):
 5. **O que este PR ensina**: os conceitos novos e onde estão no código, para o Rafael revisar entendendo
 6. **Checklist** de segurança e custo
 
-## 6. Regras de arquitetura
+## 6. Migrações
+
+| Comando                                  | Quando usar                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm --filter @radar/db migrate:deploy` | Só **aplicar** as migrações que já existem: clone limpo, CI, produção. Nunca cria nada |
+| `pnpm db:migrate` (`prisma migrate dev`) | **Criar** migração nova a partir de uma mudança no `schema.prisma`                     |
+
+**Por que os índices ficam em SQL cru.** O `chunks_embedding_hnsw_idx` (HNSW, busca semântica) e o `chunks_tsv_idx` (GIN, busca textual) são criados à mão em `20261206210000_chunks_pgvector/migration.sql`, porque o schema do Prisma não suporta índice HNSW nem índice sobre coluna `Unsupported`. O Prisma não os enxerga e, a cada `migrate dev`, quer gerar um `DROP INDEX` para os dois. Se esse `DROP` for aplicado, a busca do chat perde o índice sem aviso.
+
+**Como criar uma migração nova sem apagar os índices:**
+
+1. Edite o `schema.prisma`.
+2. Gere o SQL sem aplicar: `pnpm --filter @radar/db exec prisma migrate dev --create-only --name <nome>`.
+3. Abra o `migration.sql` gerado e apague os `DROP INDEX "chunks_embedding_hnsw_idx";` e `DROP INDEX "chunks_tsv_idx";`.
+4. Aplique: `pnpm db:migrate`.
+
+**Proteção.** `packages/db/src/drift.int.test.ts` aplica as migrações num Postgres descartável e roda `prisma migrate diff` contra o schema. Qualquer diferença além desses dois índices (coluna sem migração, índice desconhecido) faz o `pnpm test` falhar. A lista dos índices conhecidos está em `packages/db/src/drift.ts`; índice novo em SQL cru entra nela, com o motivo.
+
+## 7. Regras de arquitetura
 
 1. **A API responde rápido; o que é lento vai para a fila** e roda no worker.
 2. **Tudo que cruza fronteira tem schema Zod** (entrada da API, resposta do LLM, payload de job), definido em `packages/shared`.
@@ -130,7 +148,7 @@ Preencha o modelo (`.github/pull_request_template.md`):
 6. **Sem scraping.** Só APIs oficiais (PNCP e Compras.gov.br).
 7. **Datas em UTC, dinheiro em centavos inteiros.**
 
-## 7. Trabalhando com o Claude
+## 8. Trabalhando com o Claude
 
 1. **Contexto primeiro**: "Leia o `CLAUDE.md`, o card #N e o que ele manda ler. Faça um plano em passos pequenos antes de escrever código."
 2. **Confira o plano** contra o card. Recuse plano que invente pasta, biblioteca ou padrão fora do card ou dos ADRs.
@@ -139,13 +157,13 @@ Preencha o modelo (`.github/pull_request_template.md`):
 
 Sinais de que saiu do trilho: biblioteca nova sem ADR; `any`; `process.env` fora de `config`; regra de negócio no controller ou no front; teste apagado para passar; segredo no código.
 
-## 8. Nunca
+## 9. Nunca
 
 - Segredo (chave de API, senha real) em código, commit, print, PR ou issue. Só em `.env`, com modelo fictício em `.env.example`.
 - Pular ganchos, CI ou revisão.
 - Chamar a API paga de LLM em loop sem o teto de gasto ligado.
 
-## 9. Definição de pronto
+## 10. Definição de pronto
 
 - [ ] Critérios de aceite do card atendidos
 - [ ] Testes do plano escritos e verdes
