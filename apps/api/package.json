@@ -1,0 +1,44 @@
+{
+  "name": "@radar/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app": {
+      "@radar/source": "./src/app.ts",
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./perguntas": {
+      "@radar/source": "./src/perguntas/index.ts",
+      "types": "./dist/perguntas/index.d.ts",
+      "default": "./dist/perguntas/index.js"
+    }
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env --conditions=@radar/source src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=../../.env dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@radar/ai": "workspace:*",
+    "@radar/db": "workspace:*",
+    "@radar/filas": "workspace:*",
+    "@radar/shared": "workspace:*",
+    "ai": "^7.1.1",
+    "bullmq": "^6.7.12",
+    "fastify": "^5.12.8",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/redis": "^12.2.2",
+    "@types/pg": "^8.23.1",
+    "testcontainers": "^12.2.2",
+    "undici": "^8.14.1"
+  }
+}

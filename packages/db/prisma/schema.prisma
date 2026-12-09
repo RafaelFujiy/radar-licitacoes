@@ -1,0 +1,169 @@
+// Modelo de dados do Radar. Nomes em português; no banco, snake_case via @map/@@map.
+// Datas em UTC (timestamptz) e dinheiro em centavos inteiros (BigInt, nunca float).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatusProcessamento {
+  pendente
+  baixado
+  extraido
+  indexado
+  erro
+
+  @@map("status_processamento")
+}
+
+/// Por que um documento terminou em `erro`. Os mesmos códigos vivem em @radar/shared.
+enum MotivoErro {
+  FORMATO_NAO_SUPORTADO
+  PDF_SEM_TEXTO
+  DOWNLOAD_FALHOU
+  PDF_CORROMPIDO
+
+  @@map("motivo_erro")
+}
+
+/// Uma contratação publicada no PNCP.
+model Edital {
+  id                    String              @id @default(uuid(7)) @db.Uuid
+  /// Número de controle do PNCP: a chave que impede ingerir o mesmo edital duas vezes.
+  pncpId                String              @unique @map("pncp_id")
+  portalOrigem          String              @map("portal_origem")
+  linkOrigem            String              @map("link_origem")
+  orgao                 String
+  objeto                String
+  modalidade            String
+  /// Sigla do estado, 2 letras.
+  uf                    String              @db.Char(2)
+  /// Valor estimado em centavos; nulo quando o órgão não informa (sigilo).
+  valorEstimadoCentavos BigInt?             @map("valor_estimado_centavos")
+  dataPublicacao        DateTime            @map("data_publicacao") @db.Timestamptz(6)
+  dataAbertura          DateTime?           @map("data_abertura") @db.Timestamptz(6)
+  statusProcessamento   StatusProcessamento @default(pendente) @map("status_processamento")
+  criadoEm              DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  atualizadoEm          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  documentos Documento[]
+  perguntas  Pergunta[]
+
+  @@map("editais")
+}
+
+/// Um arquivo (PDF) anexado a um edital.
+model Documento {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  editalId     String              @map("edital_id") @db.Uuid
+  urlOrigem    String              @map("url_origem")
+  nome         String
+  /// Nulo até o download; índice simples (o mesmo PDF pode aparecer em dois editais).
+  hashSha256   String?             @map("hash_sha256") @db.Char(64)
+  totalPaginas Int?                @map("total_paginas")
+  status       StatusProcessamento @default(pendente)
+  motivoErro   MotivoErro?         @map("motivo_erro")
+  criadoEm     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  atualizadoEm DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  edital  Edital   @relation(fields: [editalId], references: [id], onDelete: Cascade)
+  paginas Pagina[]
+  chunks  Chunk[]
+
+  @@unique([editalId, urlOrigem])
+  @@index([hashSha256])
+  @@map("documentos")
+}
+
+/// O texto de uma página de um PDF já extraído. Base dos trechos (chunks) do card seguinte.
+model Pagina {
+  id          String @id @default(uuid(7)) @db.Uuid
+  documentoId String @map("documento_id") @db.Uuid
+  /// A partir de 1.
+  numero      Int
+  texto       String
+
+  documento Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, numero])
+  @@map("paginas")
+}
+
+/// Que tipo de chamada ao provedor de IA gerou o gasto.
+enum OperacaoIa {
+  embedding
+  resposta
+
+  @@map("operacao_ia")
+}
+
+/// Uma chamada ao provedor de IA: tokens reais do `usage` e o custo calculado. Base do teto diário.
+model UsoIa {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  criadoEm          DateTime   @default(now()) @map("criado_em") @db.Timestamptz(6)
+  operacao          OperacaoIa
+  provedor          String
+  modelo            String
+  tokensEntrada     Int        @map("tokens_entrada")
+  tokensSaida       Int        @map("tokens_saida")
+  /// Custo em micro-dólares (1 US$ = 1.000.000), inteiro; nunca float.
+  custoMicrodolares BigInt     @map("custo_microdolares")
+
+  @@index([criadoEm])
+  @@map("uso_ia")
+}
+
+/// Um trecho (até ~500 tokens) de uma página, com o vetor para a busca semântica e o `tsv` para a busca textual.
+/// `embedding` e `tsv` são tipos que o Prisma não conhece: o cliente não os lê nem escreve; a escrita é por
+/// `$executeRaw` e a busca por `$queryRaw`. Índices (HNSW e GIN) vivem só na migração, que é escrita à mão.
+model Chunk {
+  id          String                       @id @default(uuid(7)) @db.Uuid
+  documentoId String                       @map("documento_id") @db.Uuid
+  /// Página de onde o trecho vem (a partir de 1); um chunk nunca cruza página.
+  pagina      Int
+  /// Posição do chunk no documento, a partir de 0, estável entre reindexações.
+  ordem       Int
+  conteudo    String
+  /// Tokens exatos (cl100k_base) do conteúdo.
+  tokens      Int
+  embedding   Unsupported("vector(1536)")?
+  /// Gerada pelo Postgres: to_tsvector('portuguese', conteudo).
+  tsv         Unsupported("tsvector")? @default(dbgenerated("to_tsvector('portuguese'::regconfig, conteudo)"))
+
+  documento Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, ordem])
+  @@map("chunks")
+}
+
+/// Uma pergunta feita sobre um edital e a resposta que a IA deu. Guarda a conversa para o histórico e a auditoria.
+model Pergunta {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  editalId          String   @map("edital_id") @db.Uuid
+  pergunta          String
+  resposta          String
+  /// Lista de `{ documentoId, pagina, chunkId, trecho }`: só páginas que estavam nos trechos entregues ao modelo.
+  citacoes          Json
+  /// Tokens do chat (a resposta); o embedding da pergunta só entra no custo.
+  tokensEntrada     Int      @map("tokens_entrada")
+  tokensSaida       Int      @map("tokens_saida")
+  /// Custo da pergunta em micro-dólares: embedding da pergunta mais a resposta do chat.
+  custoMicrodolares BigInt   @map("custo_microdolares")
+  /// Versão do prompt de sistema usada (ex.: "v1"), para comparar respostas entre versões.
+  promptVersao      String   @map("prompt_versao")
+  /// Verdadeiro quando o cliente desconectou no meio do streaming: `resposta` é o texto parcial.
+  interrompida      Boolean  @default(false)
+  criadoEm          DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  edital Edital @relation(fields: [editalId], references: [id], onDelete: Cascade)
+
+  @@index([editalId, criadoEm])
+  @@map("perguntas")
+}

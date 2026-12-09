@@ -38,8 +38,8 @@ labels: []
 
 ## Decisões do arquiteto
 
-- [ ] 
+- [ ]
 
 ## Perguntas de entrevista
 
-- 
+-

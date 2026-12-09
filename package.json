@@ -12,5 +12,41 @@
       "onFail": "download"
     }
   },
-  "scripts": {}
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @radar/db migrate",
+    "db:seed": "pnpm --filter @radar/db seed",
+    "db:studio": "pnpm --filter @radar/db studio",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build",
+    "prepare": "lefthook install",
+    "ingest": "pnpm --filter @radar/worker ingest --",
+    "indexar": "pnpm --filter @radar/worker indexar --",
+    "e2e": "pnpm --filter @radar/e2e e2e",
+    "eval": "pnpm --filter @radar/evals eval --"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.5.0",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "lefthook": "^2.3.1",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
 }

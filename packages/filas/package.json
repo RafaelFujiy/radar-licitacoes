@@ -1,0 +1,23 @@
+{
+  "name": "@radar/filas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@radar/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@radar/db": "workspace:*",
+    "@radar/shared": "workspace:*",
+    "bullmq": "^6.7.12"
+  }
+}

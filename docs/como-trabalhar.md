@@ -4,10 +4,10 @@ Este guia diz **como** um card vira código. O **que** construir está no plano 
 
 ## Papéis
 
-| Quem | Faz |
-|---|---|
-| **Rafael (arquiteto)** | Decide a arquitetura e as "Decisões em aberto" dos cards, escreve ou aprova os ADRs, revisa e aprova todo PR, responde às perguntas de entrevista de cada card com as próprias palavras |
-| **Claude (desenvolvedor)** | Pega o card, propõe um plano, escreve testes e código, abre o PR com evidências, explica no PR o que cada parte faz |
+| Quem                       | Faz                                                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rafael (arquiteto)**     | Decide a arquitetura e as "Decisões em aberto" dos cards, escreve ou aprova os ADRs, revisa e aprova todo PR, responde às perguntas de entrevista de cada card com as próprias palavras |
+| **Claude (desenvolvedor)** | Pega o card, propõe um plano, escreve testes e código, abre o PR com evidências, explica no PR o que cada parte faz                                                                     |
 
 O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no card ou no PR e espera.
 
@@ -44,30 +44,70 @@ O Claude **não decide arquitetura**. Se o card não responde, ele pergunta no c
 
 ## 3. Git
 
-| Branch | Para quê |
-|---|---|
-| `dev` (padrão) | integração do dia a dia; todo PR de card entra aqui |
-| `main` | o que está estável; recebe a `dev` no fim de cada fase |
+| Branch         | Para quê                                               |
+| -------------- | ------------------------------------------------------ |
+| `dev` (padrão) | integração do dia a dia; todo PR de card entra aqui    |
+| `main`         | o que está estável; recebe a `dev` no fim de cada fase |
 
 - Nunca push direto na `main` nem `--force` em `dev` ou `main`.
+- **CI verde antes do merge.** O CI (`.github/workflows/ci.yml`) roda `pnpm check` e `pnpm test` em todo PR. Enquanto o repositório for privado, o GitHub não aplica proteção de branch: quem faz o merge confere o CI verde no PR. Quando o repositório ficar público, a proteção de `dev` e `main` passa a exigir o CI.
 - Branch do card: `<tipo>/<número>-<resumo>`, ex.: `feat/12-cliente-pncp`, `fix/...`, `docs/...`, `chore/...`. Um card, uma branch, um PR.
 - **Commits convencionais em pt-BR, com o card no fim**: `feat(worker): ingere editais do dia sem duplicar (#12)`, `test(api): cobre pergunta sem trecho relevante (#18)`. Cada commit compila e passa nos testes.
 - Ganchos de git rodam no commit e no push. Se falharem, corrija; nunca `--no-verify`.
+
+### Comandos de conferência
+
+| Comando       | O que faz                                                                                 | Quando roda sozinho                   |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| `pnpm format` | Prettier corrige a formatação do repo                                                     | pre-commit, só nos arquivos do commit |
+| `pnpm lint`   | ESLint com regras de tipo e de arquitetura (`any`, `process.env` fora de `config.ts`)     | dentro do `pnpm check`                |
+| `pnpm check`  | formatação conferida + lint + typecheck + build                                           | pre-push (lefthook)                   |
+| `pnpm test`   | Vitest: unitários e integração (Docker ligado para o Testcontainers)                      | à mão antes do PR, e no CI em todo PR |
+| `pnpm e2e`    | Playwright: o fluxo no navegador (Docker com Postgres e Redis ligado, `pnpm build` feito) | job `e2e` do CI em todo PR            |
+
+Os ganchos são instalados pelo `pnpm install` (script `prepare`). Regra do lint desligada só com comentário na linha explicando o porquê.
 
 ## 4. Testes
 
 Teste serve para **regra e fluxo**. Nome do teste em português descrevendo o comportamento: `não duplica edital quando a ingestão roda duas vezes`. Bug corrigido ganha primeiro o teste que o reproduz.
 
-| Tipo | Para quê | Ferramenta |
-|---|---|---|
-| Unitário | funções puras: chunker, normalização, cálculo de custo | Vitest |
-| Integração | rota ou job com Postgres e Redis reais | Vitest + Testcontainers |
-| E2E | fluxo no navegador: abrir edital e perguntar | Playwright |
-| Eval | qualidade da IA: perguntas de referência com resposta esperada | script próprio, roda no CI |
+| Tipo       | Para quê                                                       | Ferramenta                 |
+| ---------- | -------------------------------------------------------------- | -------------------------- |
+| Unitário   | funções puras: chunker, normalização, cálculo de custo         | Vitest                     |
+| Integração | rota ou job com Postgres e Redis reais                         | Vitest + Testcontainers    |
+| E2E        | fluxo no navegador: abrir edital e perguntar                   | Playwright                 |
+| Eval       | qualidade da IA: perguntas de referência com resposta esperada | script próprio, roda no CI |
 
 - Cada teste cria os próprios dados e roda em qualquer ordem.
 - Integração usa banco descartável. Nunca rode nada contra um banco que não seja local.
 - Chamada a LLM em teste de unidade ou integração usa provedor falso. Só o eval chama o modelo de verdade.
+
+### Pirâmide de testes
+
+Muitos testes baratos embaixo, poucos caros em cima. Cada camada cobre uma coisa e não repete a de baixo.
+
+| Camada     | O que cobre no projeto                                                                                          | Roda com                              | Quando roda                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| Unitário   | Função pura: chunker, RRF, limpeza de citações, cálculo de custo, formatação                                    | `pnpm test` (Vitest, sem I/O)         | todo PR                                                              |
+| Integração | Rota ou job com Postgres e Redis reais (busca híbrida, rotas da API, ingestão), IA falsa                        | `pnpm test` (Vitest + Testcontainers) | todo PR                                                              |
+| E2E        | O fluxo do usuário no navegador: lista → edital → pergunta → resposta com a página citada. API e web de verdade | `pnpm e2e` (Playwright, só Chromium)  | job `e2e` do CI em todo PR                                           |
+| Eval       | Qualidade da IA: perguntas de referência com resposta esperada, contra o modelo real (card #23)                 | `pnpm eval` (script próprio)          | job `eval` do CI, só em PR que mexe em IA, prompt, busca ou `evals/` |
+
+Como o E2E é montado (`tests/e2e`):
+
+- Banco próprio `radar_e2e` no mesmo Postgres do `docker-compose` (criado no `globalSetup`) e Redis no banco lógico 15. Nunca o banco `radar` de dev.
+- API de boot próprio (`src/api-e2e.ts`): o mesmo `buildApp` com os modelos falsos de `@radar/ai/testing`. Sem rede e sem chave.
+- Portas 3101 (API) e 3100 (web compilada), para rodar junto com o `pnpm dev`. Rode `pnpm build` antes de `pnpm e2e`.
+- Cada teste cria o próprio edital pelo Prisma (`src/dados.ts`); o worker não sobe, então o edital "não indexado" fica não indexado.
+- O E2E confere o link da citação (`/api/documentos/<id>/arquivo#page=N`), mas não abre o PDF: não depende de rede.
+
+Como o eval é montado (`evals/`, detalhes no `evals/README.md`):
+
+- O Rafael escreve as perguntas, as respostas, as páginas e os fatos-chave em `evals/dataset.json`; o Claude nunca escreve nem ajusta uma pergunta para a nota subir.
+- Usa o mesmo caminho do produto: o chunker e o `indexarDocumento` do worker, e o `gerarResposta` da rota (busca híbrida, prompt versionado, citações conferidas), num Postgres descartável do Testcontainers. O texto das páginas dos editais de referência fica em `evals/editais/` (sem o PDF).
+- A nota é a porcentagem de perguntas certas: todos os fatos-chave na resposta (sem acento, sem maiúsculas) ou, na pergunta sem resposta no edital, a recusa "não encontrei no edital". Abaixo de 80% o comando sai com erro e o CI falha. Sem LLM como juiz.
+- Chama o modelo de verdade (cobra centavos, registrado em `uso_ia`, com o teto diário ligado): por isso só roda à mão e no job `eval`, nunca no `pnpm test`. As chaves vêm dos segredos `ANTHROPIC_API_KEY` e `OPENAI_API_KEY` do GitHub.
+- `pnpm eval --salvar` guarda o resultado em `evals/resultados/ultimo.json`; o relatório da próxima rodada mostra a diferença para ele.
 
 ## 5. O PR
 

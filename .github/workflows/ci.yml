@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-e-testes:
+    name: check e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Lê a versão do pnpm no campo "packageManager" do package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm check (formatação, lint, tipos e build)
+        run: pnpm check
+
+      # O runner já tem Docker: o Testcontainers sobe Postgres e Redis descartáveis.
+      - name: pnpm test (unitários e integração)
+        run: pnpm test
+
+  # Navegador de verdade contra a API (com IA falsa) e a web compiladas, num banco só do E2E.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Postgres (pgvector) e Redis do docker-compose do projeto; --wait espera os healthchecks.
+      - name: Subir Postgres e Redis
+        run: docker compose up -d --wait
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar o Chromium do Playwright
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: tests/e2e
+
+      - name: Build
+        run: pnpm build
+
+      - name: pnpm e2e
+        run: pnpm e2e
+
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report/
+          retention-days: 7
+
+  # Qualidade da IA: as perguntas de referência contra o modelo real (Testcontainers + embedding e chat de verdade).
+  # Só roda em PR que mexe no que muda a resposta da IA; abaixo de 80% de acerto o job falha.
+  eval:
+    name: eval
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read # o paths-filter lista os arquivos do PR pela API
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dorny/paths-filter@v3
+        id: filtro
+        with:
+          filters: |
+            eval:
+              - 'packages/ai/**'
+              - 'apps/api/prompts/**'
+              - 'apps/api/src/perguntas/**'
+              - 'apps/api/src/busca/**'
+              - 'evals/**'
+
+      - name: Conferir os segredos das chaves de IA
+        if: steps.filtro.outputs.eval == 'true'
+        run: |
+          faltando=0
+          for nome in ANTHROPIC_API_KEY OPENAI_API_KEY; do
+            if [ -z "${!nome}" ]; then
+              echo "::error title=Segredo ausente::O segredo $nome não está cadastrado no repositório (Settings > Secrets and variables > Actions). O eval precisa dele para chamar o modelo real."
+              faltando=1
+            fi
+          done
+          exit $faltando
+
+      - uses: pnpm/action-setup@v6
+        if: steps.filtro.outputs.eval == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.filtro.outputs.eval == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências
+        if: steps.filtro.outputs.eval == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm eval
+        if: steps.filtro.outputs.eval == 'true'
+        run: pnpm eval
+
+      - name: Publicar o relatório no resumo do job
+        if: always() && steps.filtro.outputs.eval == 'true'
+        run: |
+          if [ -f evals/resultados/relatorio.md ]; then
+            cat evals/resultados/relatorio.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "O eval não gerou relatório (veja o log do passo anterior)." >> "$GITHUB_STEP_SUMMARY"
+          fi
