@@ -126,7 +126,7 @@ model UsoIa {
 ///
 /// ATENÇÃO: `chunks_embedding_hnsw_idx` (HNSW) e `chunks_tsv_idx` (GIN) existem só em SQL cru e o Prisma não os
 /// enxerga: o `migrate dev` quer gerar `DROP INDEX` deles. Ao criar migração, use `--create-only` e apague esses
-/// dois `DROP INDEX` (guia: docs/como-trabalhar.md, seção "Migrações"). O drift.int.test.ts protege.
+/// dois `DROP INDEX` e aplique com `migrate:deploy` (guia: docs/como-trabalhar.md, seção "Migrações"). O drift.int.test.ts protege.
 model Chunk {
   id          String                       @id @default(uuid(7)) @db.Uuid
   documentoId String                       @map("documento_id") @db.Uuid
