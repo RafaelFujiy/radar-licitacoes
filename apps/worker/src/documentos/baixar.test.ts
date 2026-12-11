@@ -1,14 +1,17 @@
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { MockAgent, fetch as undiciFetch } from "undici";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { comArquivoBaixado, type OpcoesDownload } from "./baixar.js";
 import { DocumentoInvalidoError, DownloadFalhouError } from "./erros.js";
 import { paragrafo, pdfComTexto, zip } from "./testes/pdfs.js";
 
 const ORIGEM = "https://arquivos.test";
 let agent: MockAgent;
+// Pasta só deste teste: `TMPDIR` aponta para ela, então os `radar-doc-*` de outros testes em paralelo não aparecem aqui.
+let pastaDoTeste: string;
 
 function opcoes(extra: Partial<OpcoesDownload> = {}): OpcoesDownload {
   return {
@@ -20,22 +23,26 @@ function opcoes(extra: Partial<OpcoesDownload> = {}): OpcoesDownload {
 }
 
 function temporarios(): string[] {
-  return readdirSync(tmpdir()).filter((n) => n.startsWith("radar-doc-"));
+  return readdirSync(pastaDoTeste);
 }
 
 beforeEach(() => {
+  // Criada a partir do tmpdir real, antes do stub, e não dentro de outra pasta stubada.
+  pastaDoTeste = mkdtempSync(join(tmpdir(), "radar-teste-"));
+  vi.stubEnv("TMPDIR", pastaDoTeste);
   agent = new MockAgent();
   agent.disableNetConnect();
 });
 afterEach(async () => {
   await agent.close();
+  vi.unstubAllEnvs();
+  rmSync(pastaDoTeste, { recursive: true, force: true });
 });
 
 describe("comArquivoBaixado", () => {
   it("baixa o PDF, calcula o SHA-256 da leitura e apaga o arquivo temporário depois", async () => {
     const pdf = await pdfComTexto([paragrafo("luvas")]);
     agent.get(ORIGEM).intercept({ path: "/doc" }).reply(200, Buffer.from(pdf));
-    const antes = temporarios().length;
 
     let caminho = "";
     const resultado = await comArquivoBaixado(`${ORIGEM}/doc`, opcoes(), (arquivo) => {
@@ -46,7 +53,7 @@ describe("comArquivoBaixado", () => {
     expect(resultado.sha256).toBe(createHash("sha256").update(pdf).digest("hex"));
     expect(resultado.bytes).toBe(pdf.length);
     expect(caminho).not.toBe("");
-    expect(temporarios()).toHaveLength(antes);
+    expect(temporarios()).toEqual([]);
   });
 
   it("recusa ZIP/DOCX pelos bytes `PK`, mesmo com content-type e nome de PDF", async () => {
@@ -68,7 +75,6 @@ describe("comArquivoBaixado", () => {
       .get(ORIGEM)
       .intercept({ path: "/grande" })
       .reply(200, Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(5000)]));
-    const antes = temporarios().length;
 
     const erro = await comArquivoBaixado(`${ORIGEM}/grande`, opcoes({ tamanhoMaxBytes: 2048 }), () =>
       Promise.resolve(1),
@@ -76,7 +82,7 @@ describe("comArquivoBaixado", () => {
 
     expect(erro).toBeInstanceOf(DocumentoInvalidoError);
     expect((erro as DocumentoInvalidoError).motivo).toBe("DOWNLOAD_FALHOU");
-    expect(temporarios()).toHaveLength(antes);
+    expect(temporarios()).toEqual([]);
   });
 
   it("trata HTTP 5xx e 404 como falha de download repetível", async () => {
