@@ -10,8 +10,11 @@ test("da lista ao edital: pergunta, resposta em streaming e citação com a pág
   const edital = await criarEditalIndexado(db);
 
   await page.goto("/editais");
+  const cartao = page.locator("div[data-slot=card]", { has: page.getByRole("link", { name: edital.orgao }) });
+  await expect(cartao.locator("dt:has-text('Propostas até') + dd")).toHaveText("17/12/2026, 08:29");
   await page.getByRole("link", { name: edital.orgao }).click();
   await expect(page).toHaveURL(`/editais/${edital.editalId}`);
+  await expect(page.locator("dt:has-text('Propostas até') + dd")).toHaveText("17/12/2026, 08:29");
 
   await page.getByLabel("Sua pergunta sobre o edital").fill("Qual o prazo de entrega?");
   await page.getByRole("button", { name: "Perguntar" }).click();
@@ -28,6 +31,8 @@ test("edital não indexado: a tela mostra que está indexando e não deixa pergu
   const edital = await criarEditalNaoIndexado(db);
 
   await page.goto(`/editais/${edital.editalId}`);
+  // Sem data de encerramento, o prazo das propostas aparece como "—".
+  await expect(page.locator("dt:has-text('Propostas até') + dd")).toHaveText("—");
   await expect(page.getByText("Preparando o edital…")).toBeVisible();
   await expect(page.getByLabel("Sua pergunta sobre o edital")).toBeDisabled();
 

@@ -30,6 +30,7 @@ export const ContratacaoSchema = z.object({
   /** Sem fuso na resposta: ver `paraUtc` em mapear.ts. */
   dataPublicacaoPncp: z.string(),
   dataAberturaProposta: z.string().nullish(),
+  dataEncerramentoProposta: z.string().nullish(),
   linkSistemaOrigem: z.string().nullish(),
   linkProcessoEletronico: z.string().nullish(),
   /** Nome do sistema que publicou a contratação (ex.: "Compras.gov.br"). */

@@ -12,6 +12,7 @@ export interface NovoEdital {
   valorEstimadoCentavos: bigint | null;
   dataPublicacao: Date;
   dataAbertura: Date | null;
+  dataEncerramento: Date | null;
 }
 
 /**
@@ -63,5 +64,6 @@ export function contratacaoParaEdital(c: Contratacao): NovoEdital {
     valorEstimadoCentavos: c.valorTotalEstimado == null ? null : reaisParaCentavos(c.valorTotalEstimado),
     dataPublicacao: paraUtc(c.dataPublicacaoPncp),
     dataAbertura: c.dataAberturaProposta ? paraUtc(c.dataAberturaProposta) : null,
+    dataEncerramento: c.dataEncerramentoProposta ? paraUtc(c.dataEncerramentoProposta) : null,
   };
 }

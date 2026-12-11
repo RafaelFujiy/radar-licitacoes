@@ -26,16 +26,19 @@ describe("contratacaoParaEdital", () => {
     const edital = contratacaoParaEdital(base);
     expect(edital.dataPublicacao.toISOString()).toBe("2026-12-03T07:00:05.000Z");
     expect(edital.dataAbertura?.toISOString()).toBe("2026-12-03T11:00:00.000Z");
+    expect(edital.dataEncerramento?.toISOString()).toBe("2026-12-16T12:00:00.000Z");
   });
 
-  it("deixa valor e abertura nulos quando o órgão não informa", () => {
+  it("deixa valor, abertura e encerramento nulos quando o órgão não informa", () => {
     const edital = contratacaoParaEdital({
       ...base,
       valorTotalEstimado: null,
       dataAberturaProposta: null,
+      dataEncerramentoProposta: null,
     });
     expect(edital.valorEstimadoCentavos).toBeNull();
     expect(edital.dataAbertura).toBeNull();
+    expect(edital.dataEncerramento).toBeNull();
   });
 
   it("usa o host do link como portal quando falta o nome do sistema", () => {

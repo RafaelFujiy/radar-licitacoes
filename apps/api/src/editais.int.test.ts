@@ -38,7 +38,7 @@ beforeAll(async () => {
   await banco.db.edital.createMany({
     data: [
       edital(1, { uf: "MG", modalidade: "Dispensa de Licitação" }),
-      edital(2, { uf: "SP", portalOrigem: "ComprasGov" }),
+      edital(2, { uf: "SP", portalOrigem: "ComprasGov", dataEncerramento: new Date("2026-12-17T11:29:00Z") }),
       edital(3, { uf: "RJ", statusProcessamento: "indexado" }),
       edital(4, { uf: "SP", statusProcessamento: "indexado", valorEstimadoCentavos: null }),
       edital(5, { uf: "MG", portalOrigem: "ComprasGov", modalidade: "Dispensa de Licitação" }),
@@ -62,6 +62,12 @@ describe("GET /editais", () => {
     const r = await listar("?limite=2");
     expect(r.itens.find((i) => i.orgao === "Órgão 4")?.valorEstimadoCentavos).toBeNull();
     expect(r.itens.find((i) => i.orgao === "Órgão 5")?.valorEstimadoCentavos).toBe("100000");
+  });
+
+  it("devolve o fim do prazo das propostas em ISO UTC e nulo quando o órgão não informa", async () => {
+    const r = await listar();
+    expect(r.itens.find((i) => i.orgao === "Órgão 2")?.dataEncerramento).toBe("2026-12-17T11:29:00.000Z");
+    expect(r.itens.find((i) => i.orgao === "Órgão 1")?.dataEncerramento).toBeNull();
   });
 
   it("filtra por UF, sem diferenciar maiúsculas", async () => {

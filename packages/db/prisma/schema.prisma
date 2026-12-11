@@ -49,6 +49,7 @@ model Edital {
   valorEstimadoCentavos BigInt?             @map("valor_estimado_centavos")
   dataPublicacao        DateTime            @map("data_publicacao") @db.Timestamptz(6)
   dataAbertura          DateTime?           @map("data_abertura") @db.Timestamptz(6)
+  dataEncerramento      DateTime?           @map("data_encerramento") @db.Timestamptz(6)
   statusProcessamento   StatusProcessamento @default(pendente) @map("status_processamento")
   criadoEm              DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   atualizadoEm          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)

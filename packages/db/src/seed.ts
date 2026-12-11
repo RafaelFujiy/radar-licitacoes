@@ -10,6 +10,7 @@ const editaisFicticios = [
     valorEstimadoCentavos: 12_500_000n,
     dataPublicacao: new Date("2026-03-02T12:00:00Z"),
     dataAbertura: new Date("2026-03-16T13:00:00Z"),
+    dataEncerramento: new Date("2026-03-30T17:30:00Z"),
     documento: { nome: "edital-001-2026.pdf", urlOrigem: "https://exemplo.invalid/editais/001-2026/edital.pdf" },
   },
   {
@@ -21,6 +22,7 @@ const editaisFicticios = [
     valorEstimadoCentavos: 48_900_050n,
     dataPublicacao: new Date("2026-03-09T12:00:00Z"),
     dataAbertura: new Date("2026-03-23T13:00:00Z"),
+    dataEncerramento: new Date("2026-04-06T15:00:00Z"),
     documento: { nome: "edital-002-2026.pdf", urlOrigem: "https://exemplo.invalid/editais/002-2026/edital.pdf" },
   },
   {
@@ -32,6 +34,7 @@ const editaisFicticios = [
     valorEstimadoCentavos: null,
     dataPublicacao: new Date("2026-03-11T12:00:00Z"),
     dataAbertura: null,
+    dataEncerramento: null,
     documento: { nome: "termo-referencia-003-2026.pdf", urlOrigem: "https://exemplo.invalid/editais/003-2026/tr.pdf" },
   },
 ];

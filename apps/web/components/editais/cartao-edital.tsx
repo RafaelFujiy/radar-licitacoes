@@ -31,8 +31,8 @@ export function CartaoEdital({ edital }: { edital: EditalResumo }) {
             <dd className="font-medium">{formatarReais(edital.valorEstimadoCentavos)}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Abertura</dt>
-            <dd className="font-medium">{formatarDataHora(edital.dataAbertura)}</dd>
+            <dt className="text-muted-foreground">Propostas até</dt>
+            <dd className="font-medium">{formatarDataHora(edital.dataEncerramento)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Publicado em</dt>
