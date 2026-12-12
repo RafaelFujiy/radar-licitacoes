@@ -33,6 +33,7 @@ function resumoDe(e: Prisma.EditalGetPayload<object>): EditalResumo {
     valorEstimadoCentavos: e.valorEstimadoCentavos === null ? null : e.valorEstimadoCentavos.toString(),
     dataPublicacao: e.dataPublicacao.toISOString(),
     dataAbertura: e.dataAbertura === null ? null : e.dataAbertura.toISOString(),
+    dataEncerramento: e.dataEncerramento === null ? null : e.dataEncerramento.toISOString(),
     statusProcessamento: e.statusProcessamento,
   };
 }

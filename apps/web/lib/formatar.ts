@@ -14,7 +14,7 @@ export function formatarReais(centavos: string | null): string {
 
 /** Instante ISO (UTC) no horário de Brasília. */
 export function formatarDataHora(iso: string | null): string {
-  return iso === null ? "A definir" : dataHora.format(new Date(iso));
+  return iso === null ? "—" : dataHora.format(new Date(iso));
 }
 
 export function formatarData(iso: string): string {

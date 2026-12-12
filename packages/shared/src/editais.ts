@@ -46,6 +46,7 @@ export const EditalResumoSchema = z.object({
   valorEstimadoCentavos: z.string().regex(/^\d+$/).nullable(),
   dataPublicacao: z.iso.datetime(),
   dataAbertura: z.iso.datetime().nullable(),
+  dataEncerramento: z.iso.datetime().nullable(),
   statusProcessamento: StatusProcessamentoSchema,
 });
 export type EditalResumo = z.infer<typeof EditalResumoSchema>;

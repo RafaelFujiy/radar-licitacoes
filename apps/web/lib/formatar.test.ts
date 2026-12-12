@@ -25,7 +25,7 @@ describe("formatarDataHora", () => {
     expect(formatarDataHora("2026-03-16T13:00:00Z")).toBe("16/03/2026, 10:00");
   });
 
-  it("mostra 'A definir' quando não há data", () => {
-    expect(formatarDataHora(null)).toBe("A definir");
+  it("mostra '—' quando não há data", () => {
+    expect(formatarDataHora(null)).toBe("—");
   });
 });
